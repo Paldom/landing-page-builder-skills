@@ -1,8 +1,7 @@
 # Landing Page Structure Patterns
 
-Reference for `landing-page-structure`. Every percentage in the source research
-traces to a single case study or vendor blog — treat all magnitudes as
-**directional, never a promised outcome.**
+Reference for `landing-page-structure`. The spines and counts are working defaults
+from practice, not measurements — **never promise a lift from them.**
 
 **Contents:** [Section-order spines](#section-order-spines) ·
 [Hero patterns by funnel temperature](#hero-patterns-by-funnel-temperature) ·
@@ -53,8 +52,10 @@ penalties — see `web-vitals-and-seo`).
 
 ## Form: single vs multi-step
 
-- **Field count first.** Default ~3 fields B2C, ~4-5 B2B. Each added field
-  decays conversion roughly monotonically; this is the most reliable form lever.
+- **Field count first.** Default ~3 fields B2C, ~4-5 B2B. For each field ask "what
+  happens in the next step without this?" and cut it if the answer is "nothing".
+  The best-documented counts come from checkouts: 11.3 fields on average where 7-8
+  would do (Baymard, 2024).
 - **Single-step under ~5 fields** — step-transition overhead exceeds the benefit.
 - **Multi-step at ~5+ fields or genuine conditional/sequential logic.** Order:
   low-effort fields first (email, single choice), sensitive fields (phone,
@@ -72,34 +73,32 @@ penalties — see `web-vitals-and-seo`).
   proof near pricing, security near the form).
 - Proof placed too early reads generic; placed only at the bottom it arrives too
   late. Footer-only proof ≈ no proof.
-- Cap distinct proof *types* at 3-5; stacking more badges depresses conversion
-  (the "used-car-lot" effect). Copy for proof is `landing-page-copywriting`.
+- Cap distinct proof *types* at 3-5; a wall of badges reads as a used-car lot. Copy for proof is `landing-page-copywriting`.
 
 ## Fact ledger
 
-**STABLE (directionally reliable, cross-corroborated — use as principles):**
-- Most visitors never scroll past the first screen; comprehension is a ~3-7s,
-  one-shot event.
-- Field count is the highest-leverage, most-replicated form lever.
-- Sticky CTA and above-fold CTA do not stack additively.
-- Message match between ad/query and hero is the top paid-traffic lever.
-- Specific, named, quantified proof beats generic "trusted by thousands"; footer
-  placement ≈ no proof.
-- One dominant CTA beats multiple competing CTAs.
-- 3 pricing tiers tend to beat 4-5 (choice overload).
+**Measured, with a named source:**
+- Attention: 57% of page-viewing time is above the fold, 74% in the first two
+  screens (NN/g eye-tracking, 2018, 1920×1080). This is time, not people.
+- Checkout forms: 11.3 fields on average, 7-8 needed (Baymard, 2024).
 
-**UNVERIFIABLE-STAT (single case studies / vendor blogs — directional only):**
-Form 11→4 fields "+120-160%"; 1-field 13.4% vs 9-field 3.6% CVR; message-match
-"+20-50%"; "Trial for free" vs "Sign up" "+104%"; competing CTAs "-266%"; inline
-CTA "+121%"; proof adjacent to CTA "+68%"; "Most Popular" badge "+15-25%"; 1s vs
-5s load 9.6% vs 3.3% CVR; median CVR ~6.6%; video hero "-7%". None are planning
-inputs.
+**Working rules (experience, no reliable numbers):** one dominant CTA; proof beside
+its claim; message match between ad and hero first; specific named proof over
+"trusted by thousands"; about 3 pricing tiers; the 3-5 proof-type cap.
+
+**Popular statistics to leave out**, because no source for them can be found: that
+more than half of visitors never scroll, conversion rates by number of form fields,
+the percent gained by moving a CTA or adding a "Most Popular" badge. An average
+conversion rate means nothing without its sample either. If the user brings one, ask
+where it is from.
 
 ## Sources
 
-- 2,000-page A/B study (CTA/proof placement, hero patterns): https://www.digitalapplied.com/blog/landing-page-conversion-study-2000-pages-tested-2026
+- NN/g — scrolling and attention: https://www.nngroup.com/articles/scrolling-and-attention/
+- Baymard — form fields in checkout: https://baymard.com/research-articles/checkout-flow-average-form-fields · the 7-8 field target: https://baymard.com/blog/cart-abandonment-rate
+- Landing page statistics traced to their sources, with the untraceable ones named: https://www.digitalapplied.com/blog/landing-page-statistics-2026-conversion-data-points
 - Reorder test / 5-part arc: https://roast.page/blog/landing-page-story-structure
-- 9-block B2B sequence, reconciliation cost: https://witscode.com/blogs/high-converting-landing-page
-- NN/g — scrolljacking & structure authority: https://www.nngroup.com/articles/scrolljacking-101/
+- 9-block B2B sequence, and why order matters: https://witscode.com/blogs/high-converting-landing-page
+- NN/g — scrolljacking: https://www.nngroup.com/articles/scrolljacking-101/
 - Section sequencing as continuous argument: https://vantage-design.com/resources/landing-page-content-flow/
 - Multi-step form thresholds: https://blog.hubspot.com/marketing/multi-step-forms

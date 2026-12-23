@@ -3,7 +3,8 @@
  * ux_lint.mjs — deterministic UX-quality lint for landing-page code.
  * Zero dependencies, Node >= 18. Three modes:
  *
- *   node ux_lint.mjs <paths...>     CLI/CI: lint files/dirs. Exit 1 if criticals.
+ *   node ux_lint.mjs <paths...>     CLI/CI: lint files/dirs. Exit 1 if criticals,
+ *                                   2 if none of the paths exists.
  *   node ux_lint.mjs --self-test    Run embedded fixtures. Exit 1 on failure.
  *   node ux_lint.mjs                Hook mode: reads Claude Code hook JSON on stdin.
  *       PostToolUse: lint the written file. Criticals -> exit 2 (stderr steers the
@@ -17,6 +18,7 @@
  *           above the line, or via .ux-guardrails.json `ignoreRules`.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -37,6 +39,7 @@ const DEFAULTS = {
 function srgbToLinear(v) {
   return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 }
+const alpha = (v) => parseFloat(v) / (v.endsWith("%") ? 100 : 1);
 function parseColor(raw) {
   const s = raw.trim().toLowerCase();
   if (s.includes("var(") || s.includes("color-mix") || s.includes("gradient")) return null;
@@ -49,13 +52,13 @@ function parseColor(raw) {
     return [0, 2, 4].map((i) => srgbToLinear(parseInt(h.slice(i, i + 2), 16) / 255));
   }
   if ((m = s.match(/^rgba?\(([^)]+)\)$/))) {
-    const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
-    if (p.length > 3 && p[3] < 1) return null;
-    return p.slice(0, 3).map((v) => srgbToLinear(v / 255));
+    const p = m[1].split(/[\s,/]+/).filter(Boolean);
+    if (p.length > 3 && alpha(p[3]) < 1) return null;
+    return p.slice(0, 3).map((v) => srgbToLinear(parseFloat(v) / (v.endsWith("%") ? 100 : 255)));
   }
   if ((m = s.match(/^hsla?\(([^)]+)\)$/))) {
     const p = m[1].split(/[\s,/]+/).filter(Boolean);
-    if (p.length > 3 && parseFloat(p[3]) < 1) return null;
+    if (p.length > 3 && alpha(p[3]) < 1) return null;
     const h = parseFloat(p[0]) / 360, sl = parseFloat(p[1]) / 100, l = parseFloat(p[2]) / 100;
     const q = l < 0.5 ? l * (1 + sl) : l + sl - l * sl, pp = 2 * l - q;
     const hue = (t) => {
@@ -100,6 +103,26 @@ function contrast(c1, c2) {
 // metadata. Rules never throw; a rule that can't resolve its inputs is silent.
 // ---------------------------------------------------------------------------
 const lineOf = (text, idx) => text.slice(0, idx).length - text.slice(0, idx).replace(/\n/g, "").length + 1;
+// Opening tags with their attributes. A plain /<img[^>]*>/ ends at the ">" of an
+// arrow function, so braces and quotes are tracked instead.
+function openTags(text) {
+  const tags = [];
+  for (const m of text.matchAll(/<([A-Za-z][\w.]*)/g)) {
+    let depth = 0, quote = "", i = m.index + m[0].length;
+    for (; i < text.length; i++) {
+      const c = text[i];
+      if (quote) { if (c === quote) quote = ""; }
+      else if (c === '"' || c === "'" || c === "`") quote = c;
+      else if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === ">" && depth <= 0) break;
+    }
+    tags.push({ name: m[1], start: m.index, end: i, src: text.slice(m.index, i + 1) });
+  }
+  return tags;
+}
+const FOCUSABLE = /^(?:a|button|input|select|textarea|summary|Link|Button|Input|Select|Textarea)$/;
+const OUTLINE_CLASS = /[^\s"'`]*\boutline-(?:none|hidden)\b/g;
 const SPACING_UTILS = "(?:p|px|py|ps|pe|pt|pr|pb|pl|m|mx|my|ms|me|mt|mr|mb|ml|gap|gap-x|gap-y|space-x|space-y|inset|inset-x|inset-y|top|right|bottom|left)";
 const TW_HUES = "(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone)";
 
@@ -107,24 +130,32 @@ const RULES = [
   {
     id: "a11y.viewport-zoom", severity: "critical", ext: [".tsx", ".jsx", ".html"],
     scan(text, out) {
-      for (const m of text.matchAll(/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?:\.0)?\b/g))
-        out(m.index, "viewport disables zoom — remove user-scalable=no / maximum-scale=1 (WCAG 1.4.4)");
+      // HTML meta (user-scalable=no) and the Next.js viewport export (userScalable: false)
+      for (const m of text.matchAll(/user-scalable\s*=\s*(?:no|0)\b|\buserScalable\s*:\s*false\b|(?:maximum-scale\s*=|\bmaximumScale\s*:)\s*(\d+(?:\.\d+)?)/g))
+        if (m[1] === undefined || parseFloat(m[1]) < 2)
+          out(m.index, `viewport blocks zoom to 200% — remove ${m[0]} (WCAG 1.4.4)`);
     },
   },
   {
     id: "a11y.img-alt", severity: "critical", ext: [".tsx", ".jsx", ".html"],
-    scan(text, out) {
-      for (const m of text.matchAll(/<img\b[^>]*?>/g))
-        if (!/\balt\s*=/.test(m[0]) && !m[0].includes("{...")) out(m.index, "<img> missing alt attribute (use alt=\"\" if decorative)");
+    scan(text, out, cfg, tags) {
+      for (const t of tags)
+        if (t.name === "img" && !/(?<![\w-])alt(?=[\s=/>])/.test(t.src) && !t.src.includes("{...")) out(t.start, "<img> missing alt attribute (use alt=\"\" if decorative)");
     },
   },
   {
     id: "a11y.focus-visible", severity: "critical", ext: UI_EXT,
-    scan(text, out) {
-      if (!/\boutline-none\b|outline\s*:\s*none/.test(text)) return;
-      if (/focus-visible|focus:ring|focus:outline|focus-within/.test(text)) return;
-      const m = text.match(/\boutline-none\b|outline\s*:\s*none/);
-      out(m.index, "outline removed with no focus-visible replacement anywhere in file — keyboard users lose focus");
+    scan(text, out, cfg, tags) {
+      // The removal itself ("focus:outline-none") must not count as the replacement.
+      if (/focus-visible|focus-within|focus:(?:ring|outline|bg|text|border|shadow|underline)|data-highlighted/.test(text.replace(OUTLINE_CLASS, ""))) return;
+      const hits = [...text.matchAll(OUTLINE_CLASS), ...text.matchAll(/\boutline\s*:\s*["']?(?:none|0)(?![\w.])/g)];
+      for (const m of hits.sort((a, b) => a.index - b.index)) {
+        // On a dialog, menu or other container the outline is not a control's focus ring.
+        const tag = tags.findLast((t) => t.start < m.index && m.index < t.end);
+        if (tag && !/focus/.test(m[0]) && !FOCUSABLE.test(tag.name) && !/onClick|tab[iI]ndex\s*=\s*[{"']*0/.test(tag.src)) continue;
+        out(m.index, "outline removed with no visible focus style anywhere in file — keyboard users lose focus");
+        return;
+      }
     },
   },
   {
@@ -136,9 +167,9 @@ const RULES = [
   },
   {
     id: "a11y.div-onclick", severity: "advisory", ext: [".tsx", ".jsx"],
-    scan(text, out) {
-      for (const m of text.matchAll(/<(?:div|span)\b[^>]*?onClick[^>]*?>/gs))
-        if (!/role\s*=|onKeyDown|tabIndex/.test(m[0])) out(m.index, "clickable div/span without role/keyboard handler — prefer <button> or <a>");
+    scan(text, out, cfg, tags) {
+      for (const t of tags)
+        if (/^(?:div|span)$/.test(t.name) && /\bonClick\b/.test(t.src) && !/role\s*=|onKeyDown|tabIndex/.test(t.src)) out(t.start, "clickable div/span without role/keyboard handler — prefer <button> or <a>");
     },
   },
   {
@@ -154,7 +185,7 @@ const RULES = [
   {
     id: "spacing.css-offscale", severity: "advisory", ext: [".css"],
     scan(text, out, cfg) {
-      for (const m of text.matchAll(/(?:^|[;{])\s*(?:padding|margin|gap|row-gap|column-gap)(?:-[a-z]+)?\s*:([^;}]+)/g)) {
+      for (const m of text.matchAll(/(?<=(?:^|[;{])\s*)(?:padding|margin|gap|row-gap|column-gap)(?:-[a-z]+)*\s*:([^;}]+)/g)) {
         for (const px of m[1].matchAll(/(\d+(?:\.\d+)?)px/g)) {
           const v = parseFloat(px[1]);
           if (v > 2 && v % cfg.spacingStep !== 0) out(m.index, `spacing ${v}px is off the ${cfg.spacingStep}px grid — arbitrary values like 17px are an AI tell`);
@@ -204,11 +235,12 @@ const RULES = [
     scan(text, out, cfg) {
       for (const block of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         const vars = {};
-        for (const v of block[2].matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)) vars[v[1]] = { raw: v[2].trim(), idx: block.index + block[1].length + v.index };
+        for (const v of block[2].matchAll(/--([\w-]+)\s*:\s*([^;]+)/g)) vars[v[1]] = { raw: v[2].trim(), idx: block.index + block[1].length + 1 + v.index };
         const pairs = Object.keys(vars)
           .filter((k) => vars[`${k}-foreground`])
           .map((k) => [k, `${k}-foreground`]);
-        if (vars.background && vars.foreground) pairs.push(["background", "foreground"]);
+        for (const p of ["", "color-"]) // shadcn names, and Tailwind v4 @theme names
+          if (vars[`${p}background`] && vars[`${p}foreground`]) pairs.push([`${p}background`, `${p}foreground`]);
         for (const [bg, fg] of pairs) {
           const c1 = parseColor(vars[bg].raw), c2 = parseColor(vars[fg].raw);
           if (!c1 || !c2) continue; // unresolvable -> silent by design
@@ -257,9 +289,12 @@ const RULES = [
         const v = parseInt(m[1] || m[2], 10);
         if (v > cfg.transitionMaxMs) out(m.index, `${v}ms transition — UI feedback should stay under ${cfg.transitionMaxMs}ms (~200ms feels responsive)`);
       }
-      for (const m of text.matchAll(/transition[^;{}]*?\b(\d+(?:\.\d+)?)(m?s)\b/g)) {
-        const ms = m[2] === "s" ? parseFloat(m[1]) * 1000 : parseFloat(m[1]);
-        if (ms > cfg.transitionMaxMs) out(m.index, `${ms}ms transition — UI feedback should stay under ${cfg.transitionMaxMs}ms`);
+      for (const m of text.matchAll(/\btransition(?:-duration)?\s*:([^;{}]+)/g)) {
+        for (const part of m[1].split(/,(?![^(]*\))/)) { // first time in each part is the duration
+          const d = part.match(/(?<![\w.-])(\d*\.?\d+)(m?s)\b/);
+          const ms = d ? Math.round(parseFloat(d[1]) * (d[2] === "s" ? 1000 : 1)) : 0;
+          if (ms > cfg.transitionMaxMs) out(m.index, `${ms}ms transition — UI feedback should stay under ${cfg.transitionMaxMs}ms`);
+        }
       }
     },
   },
@@ -296,12 +331,14 @@ function budgetFindings(files, cfg) {
 
 function lintText(filePath, text, cfg) {
   const ext = path.extname(filePath).toLowerCase();
-  const lines = text.split("\n");
+  const lines = text.split("\n"); // ignore comments are read from the untouched text
+  if (ext === ".css") text = text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
+  const tags = ext === ".css" ? [] : openTags(text);
   const findings = [];
   const ignoredAt = (line, ruleId) => {
     for (const l of [lines[line - 1], lines[line - 2]]) {
       if (!l || !l.includes("ux-guardrails-ignore")) continue;
-      const ids = l.split("ux-guardrails-ignore")[1].trim().split(/[\s,]+/).filter(Boolean);
+      const ids = l.split("ux-guardrails-ignore")[1].split(/\*\/|-->/)[0].split(/[\s,]+/).filter(Boolean);
       if (ids.length === 0 || ids.includes(ruleId)) return true;
     }
     return false;
@@ -311,7 +348,7 @@ function lintText(filePath, text, cfg) {
     rule.scan(text, (idx, message) => {
       const line = lineOf(text, idx);
       if (!ignoredAt(line, rule.id)) findings.push({ file: filePath, line, ruleId: rule.id, severity: rule.severity, message });
-    }, cfg);
+    }, cfg, tags);
   }
   return findings;
 }
@@ -322,16 +359,21 @@ function lintText(filePath, text, cfg) {
 function loadConfig(root) {
   try {
     return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(path.join(root, ".ux-guardrails.json"), "utf8")) };
-  } catch {
+  } catch (e) {
+    if (e.code !== "ENOENT") process.stderr.write(`[ux-guardrails] .ux-guardrails.json ignored, using defaults: ${e.message}\n`);
     return { ...DEFAULTS };
   }
 }
+const isIgnoredFile = (p, cfg) => cfg.ignoreFiles.some((ig) => p.includes(ig));
 const isUiFile = (p) => UI_EXT.includes(path.extname(p).toLowerCase());
 function collectFiles(paths) {
-  const out = [];
+  const out = [], seen = new Set();
   const walk = (p) => {
     const st = fs.statSync(p, { throwIfNoEntry: false });
     if (!st) return;
+    const real = fs.realpathSync(p); // a symlink back to a parent must not recurse
+    if (seen.has(real)) return;
+    seen.add(real);
     if (st.isDirectory()) {
       if (["node_modules", ".next", "dist", ".git"].includes(path.basename(p))) return;
       for (const e of fs.readdirSync(p)) walk(path.join(p, e));
@@ -342,7 +384,7 @@ function collectFiles(paths) {
 }
 function lintFiles(filePaths, cfg) {
   const loaded = filePaths
-    .filter((p) => !cfg.ignoreFiles.some((ig) => p.includes(ig)))
+    .filter((p) => !isIgnoredFile(p, cfg))
     .map((p) => ({ path: p, text: fs.readFileSync(p, "utf8") }));
   const findings = loaded.flatMap((f) => lintText(f.path, f.text, cfg));
   findings.push(...budgetFindings(loaded, cfg));
@@ -363,12 +405,17 @@ function format(findings) {
 }
 
 function gitChangedUiFiles(root) {
+  // -z: git quotes non-ASCII names otherwise. --relative: root may be a subfolder.
   const run = (args) => {
-    const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
-    return r.status === 0 ? r.stdout.split("\n").filter(Boolean) : [];
+    const r = spawnSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 });
+    return r.status === 0 ? r.stdout.split("\0").filter(Boolean) : null;
   };
-  const files = [...new Set([...run(["diff", "--name-only", "HEAD"]), ...run(["ls-files", "--others", "--exclude-standard"])])];
-  return files.filter(isUiFile).map((f) => path.join(root, f)).filter((f) => fs.existsSync(f)).slice(0, 20);
+  const diff = ["diff", "--name-only", "-z", "--relative"];
+  const files = new Set([
+    ...(run([...diff, "HEAD"]) ?? run([...diff, "--cached"]) ?? []), // no commit yet: the index
+    ...(run(["ls-files", "--others", "--exclude-standard", "-z"]) ?? []),
+  ]);
+  return [...files].filter(isUiFile).map((f) => path.join(root, f)).filter((f) => fs.existsSync(f));
 }
 
 function hookMode(input) {
@@ -377,7 +424,7 @@ function hookMode(input) {
   const event = input.hook_event_name;
   if (event === "PostToolUse") {
     const file = input.tool_input?.file_path;
-    if (!file || !isUiFile(file) || !fs.existsSync(file)) return 0;
+    if (!file || !isUiFile(file) || isIgnoredFile(file, cfg) || !fs.existsSync(file)) return 0;
     const findings = lintText(file, fs.readFileSync(file, "utf8"), cfg);
     const crit = findings.filter((f) => f.severity === "critical");
     if (crit.length) {
@@ -443,13 +490,57 @@ function selfTest() {
     if (got.length) errors.push(`clean fixture ${f} should pass, got: ${got.map((x) => x.ruleId).join(", ")}`);
   }
   if (lintText("i.tsx", ignoredTsx, cfg).length) errors.push("ignore comment should suppress the finding");
+  // Regressions: [file, text, "rule:line" findings expected, exactly].
+  const cases = [
+    ["a.tsx", '<img onLoad={() => go()} src="/x.png" alt="Team" />', []],
+    ["a.tsx", '<img onLoad={() => go()} src="/x.png" data-alt="x" />', ["a11y.img-alt:1"]],
+    ["a.tsx", '<div onClick={() => go()} role="button" tabIndex={0} />', []],
+    ["a.tsx", '<button className="focus:outline-none">Go</button>', ["a11y.focus-visible:1"]],
+    ["a.tsx", '<button className="outline-hidden">Go</button>', ["a11y.focus-visible:1"]],
+    ["a.tsx", '<Menu.Item className="outline-hidden focus:bg-accent" />', []],
+    ["a.tsx", '<Dialog.Popup className={cn("grid outline-none", x)} />', []],
+    ["a.tsx", 'export const viewport = { maximumScale: 1 };', ["a11y.viewport-zoom:1"]],
+    ["a.html", '<meta name="viewport" content="width=device-width, maximum-scale=5">', []],
+    ["a.tsx", '<p className="transition-colors">Save 45s per invoice</p>', []],
+    ["a.tsx", '{/* ux-guardrails-ignore */}\n<div className="p-[13px]" />', []],
+    ["a.css", ".a { transition: opacity .2s cubic-bezier(0.2, 0, 0, 1), color .9s; }", ["motion.slow-transition:1"]],
+    ["a.css", ".a {\n  color: red;\n  margin: 13px;\n}", ["spacing.css-offscale:3"]],
+    ["a.css", ".a {\n  /* note */\n  padding: 17px;\n}", ["spacing.css-offscale:3"]],
+    ["a.css", "a:focus { outline: 0; }", ["a11y.focus-visible:1"]],
+    ["a.css", ":root {\n--primary: #777;\n--primary-foreground: #999\n}", ["color.contrast-pair:3"]],
+    ["a.css", "@theme { --color-background: #fff; --color-foreground: #aaa; }", ["color.contrast-pair:1"]],
+    ["a.css", ":root { --card: #fff; --card-foreground: rgb(0 0 0 / 20%); }", []],
+  ];
+  for (const [f, src, want] of cases) {
+    const got = lintText(f, src, cfg).map((x) => `${x.ruleId}:${x.line}`);
+    if (got.join() !== want.join()) errors.push(`${src.slice(0, 60)} -> [${got}], expected [${want}]`);
+  }
+  // The Stop gate must see files in a subfolder project, with odd names, before the first commit.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ux-lint-"));
+  try {
+    const git = (...a) => spawnSync("git", a, { cwd: tmp, encoding: "utf8" }).status === 0;
+    const app = path.join(tmp, "my app");
+    fs.mkdirSync(app);
+    fs.symlinkSync("..", path.join(app, "up"), "junction");
+    fs.writeFileSync(path.join(app, "képek.html"), "<img>");
+    if (collectFiles([tmp]).length !== 1) errors.push("a symlink loop should be walked once");
+    if (git("init", "-q") && git("add", "-A")) {
+      for (const [root, n] of [[tmp, 1], [app, 1]])
+        if (gitChangedUiFiles(root).length !== n) errors.push(`Stop gate should see ${n} changed file in ${path.basename(root)}`);
+      git("-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "commit", "-qm", "t");
+      fs.writeFileSync(path.join(app, "képek.html"), "<img><img>");
+      if (gitChangedUiFiles(app).length !== 1) errors.push("Stop gate should see a modified file in a subfolder project");
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
   const okPair = parseColor("oklch(0.985 0 0)") && contrast(parseColor("oklch(0.205 0 0)"), parseColor("oklch(0.985 0 0)"));
   if (!okPair || okPair < 4.5) errors.push(`oklch contrast math broken (got ${okPair})`);
   if (errors.length) {
     console.error("SELF-TEST FAILED:\n" + errors.map((e) => `  - ${e}`).join("\n"));
     return 1;
   }
-  console.log(`SELF-TEST PASSED (${RULES.length} rules, ${expectTsx.length + expectCss.length} bad-fixture assertions, clean fixtures silent)`);
+  console.log(`SELF-TEST PASSED (${RULES.length} rules, ${expectTsx.length + expectCss.length} bad-fixture assertions, ${cases.length} regressions, clean fixtures silent)`);
   return 0;
 }
 
@@ -459,9 +550,13 @@ async function main() {
   if (args.includes("--self-test")) return selfTest();
   if (args.length) {
     const cfg = loadConfig(process.cwd());
-    const findings = lintFiles(collectFiles(args.map((a) => path.resolve(a))), cfg);
+    const missing = args.filter((a) => !fs.existsSync(a));
+    if (missing.length) process.stderr.write(`[ux-guardrails] no such path: ${missing.join(", ")}\n`);
+    if (missing.length === args.length) return 2; // a typo in CI must not pass as clean
+    const files = collectFiles(args.map((a) => path.resolve(a)));
+    const findings = lintFiles(files, cfg);
     if (findings.length) process.stdout.write(format(findings));
-    else console.log("ux-guardrails: no findings");
+    else console.log(`ux-guardrails: no findings in ${files.length} file(s)`);
     return findings.some((f) => f.severity === "critical") ? 1 : 0;
   }
   let raw = "";

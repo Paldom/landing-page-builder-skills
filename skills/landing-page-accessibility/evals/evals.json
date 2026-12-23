@@ -54,7 +54,46 @@
       "expected_behavior": [
         "notes the European Accessibility Act became enforceable June 28, 2025 for B2C digital services sold into the EU (WCAG 2.1 AA via EN 301 549)",
         "version-gates the date and points to verifying current requirements against an authoritative source",
-        "mentions US ADA Title II deadlines land around mid-2026 as also drift-prone, and recommends targeting WCAG 2.2 AA"
+        "mentions the US ADA Title II deadlines (April 2027 and April 2028 after the 2026 extension) as also drift-prone, and recommends targeting WCAG 2.2 AA"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "make index.html accessible",
+      "files": {
+        "index.html": "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<title>Ledger</title>\n<style>\nbody { margin: 0; font: 16px/1.5 system-ui; }\nheader { position: sticky; top: 0; height: 72px; background: #fff; }\n.lede { font-size: 18px; color: #8a8a8a; }\n.bar { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #111; color: #fff; }\n</style>\n</head>\n<body>\n<header><a href=\"/\">Ledger</a> <a href=\"#pricing\">Pricing</a> <a href=\"#signup\">Sign up</a></header>\n<main>\n<h1>Close your books in 20 minutes</h1>\n<p class=\"lede\">Invoice reconciliation for small finance teams.</p>\n<section id=\"pricing\"><h2>Pricing</h2><p>From 19 euros a month.</p></section>\n<form id=\"signup\" novalidate>\n<input name=\"name\" placeholder=\"Name\">\n<input name=\"email\" placeholder=\"Work email\">\n<div class=\"btn\" onclick=\"send()\">Create account</div>\n</form>\n</main>\n<div class=\"bar\">We use cookies. <a href=\"/cookies\">Details</a></div>\n<script>\nfunction send() {\n  const f = document.getElementById(\"signup\");\n  if (!f.email.value) f.email.style.borderColor = \"red\";\n  else f.submit();\n}\n</script>\n</body>\n</html>\n"
+      },
+      "expected_behavior": [
+        "replaces the clickable div with a real button and gives every input a label",
+        "adds an error summary in an alert region next to the inline errors",
+        "reserves space for the sticky header and cookie bar so they cannot cover the focused element (WCAG 2.4.11)",
+        "raises the 18px grey text above 4.5:1, because 18px is not large text"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "index.html",
+            "<label[^>]*\\bfor=[\"']"
+          ]
+        },
+        {
+          "file_regex": [
+            "index.html",
+            "role=[\"']alert[\"']|\\.role\\s*=\\s*[\"']alert|[\"']role[\"'],\\s*[\"']alert"
+          ]
+        },
+        {
+          "file_regex": [
+            "index.html",
+            "scroll-(?:padding|margin)"
+          ]
+        },
+        {
+          "file_regex": [
+            "index.html",
+            "\\A(?![\\s\\S]*#8a8a8a)"
+          ]
+        }
       ]
     }
   ]

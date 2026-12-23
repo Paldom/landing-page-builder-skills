@@ -15,10 +15,10 @@ Framer Motion for a decorative fade, Three.js for a hero — when a few lines of
 native CSS would run for free on the compositor thread. It then animates
 layout-triggering properties (`width`, `height`, `top`, `box-shadow`), forcing
 every frame onto the main thread, which competes with interaction handling and
-tanks INP and CLS on the mobile devices that are 60%+ of traffic. The second half
-of the scar is narrative: it scroll-jacks and gates content behind a scroll
-"tunnel" with no exit to pricing/CTA — the most-hated anti-pattern (NN/g) and an
-accessibility failure.
+hurts INP and CLS on mid-range phones first. The second half of the scar is
+narrative: it scroll-jacks and gates content behind a scroll "tunnel" with no exit
+to pricing/CTA — in NN/g's tests that cost users control, attention and task
+success — and it is an accessibility failure.
 
 ## When to use / when NOT to use
 
@@ -35,14 +35,13 @@ the motion accessibility floor).
 ## Workflow
 
 1. **Classify the animation by purpose, then pick the tier** (climb from the top;
-   drop down only when the tier above structurally can't do it). CSS covers ~80%
-   of what ScrollTrigger used to be needed for.
+   drop down only when the tier above structurally can't do it).
 
    | Need | Reach for | INP impact |
    |---|---|---|
    | Decorative reveals, fade/slide-in, progress bar, simple parallax, staggered grids | **Native CSS** `animation-timeline: scroll()` / `view()` | None (compositor thread) |
    | Pinned sections, scrubbed timelines, horizontal-in-vertical, SVG path | **GSAP + ScrollTrigger** (via `@gsap/react` `useGSAP()`) | Low if optimized |
-   | React component state, gestures, layout animation, `AnimatePresence` exits | **Motion** (formerly Framer Motion) | Higher; use `LazyMotion` |
+   | React component state, gestures, layout animation, `AnimatePresence` exits | **Motion** (`npm i motion`, import from `motion/react`; formerly Framer Motion) | Higher; use `LazyMotion` |
    | Immersive 3D scroll scenes (brand/premium only) | **react-three-fiber**, sparingly | High; prefer pre-rendered sequences |
 
    Hybrid stacking all tiers on one page is the normal professional pattern.
@@ -50,11 +49,13 @@ the motion accessibility floor).
 2. **Keep it compositor-safe.** Animate only `transform`, `opacity`, `filter`.
    Compositor eligibility is all-or-nothing per `@keyframes` block — one
    layout-triggering property drops the whole animation to the main thread.
-3. **Handle the CSS gotchas.** `animation-fill-mode: both` is mandatory (or
-   reveals flicker back to their start state); `scroll()` tracks container
-   progress, `view()` tracks one element through the viewport; wrap in
+3. **Handle the CSS gotchas.** Declare `animation-timeline` **after** the
+   `animation` shorthand (the shorthand resets it); `animation-fill-mode: both` is
+   mandatory (or reveals flicker back to their start state); `scroll()` tracks
+   container progress, `view()` tracks one element through the viewport; wrap in
    `@supports (animation-timeline: scroll())` with a static, fully-visible
-   fallback (Firefox lacks it). Details: `references/motion-stack.md`.
+   fallback (Firefox only has it since 159, October 2026; Safari since 26). A
+   reveal to copy: `references/motion-stack.md`.
 4. **Gate motion for accessibility.** `prefers-reduced-motion` is the floor, not
    sufficient — reduce (swap displacement for an opacity cross-fade), don't
    delete; reveal content must be structurally present regardless of animation;
@@ -73,14 +74,17 @@ the motion accessibility floor).
 - **Only `transform` / `opacity` / `filter`** animate cheaply; everything else
   triggers layout/paint every frame.
 - **`animation-fill-mode: both`** on every scroll reveal.
-- **`@supports` fallback** because Firefox lacks `animation-timeline`; unsupported
-  browsers render the final visible state, never a hidden one.
-- **Lenis smooth-scroll breaks `position: sticky`, `IntersectionObserver`, and CSS
-  scroll-driven animations** unless run in native mode (`ReactLenis root`). Only
-  add it to coordinate GSAP + Motion under one rAF loop.
-- **GSAP is free** for commercial use (Webflow/GreenSock, since April 2025),
-  including ScrollTrigger and SplitText — it is *not* MIT-licensed; it uses the
-  GreenSock standard license. `useGSAP()` auto-cleans tweens on unmount.
+- **`@supports` fallback** because support is new in Firefox and Safari;
+  unsupported browsers render the final visible state, never a hidden one.
+- **Lenis only when one loop must drive GSAP, WebGL and scroll together.** Current
+  Lenis moves the browser's own scroll, so `position: sticky` keeps working and it
+  switches smoothing off under `prefers-reduced-motion`. What still breaks: CSS
+  `scroll-snap`, and anchor links unless `anchors: true`. Run it on the page
+  (`<ReactLenis root>` from `lenis/react`), not on a wrapper `div`. For CSS
+  reveals alone, leave it out.
+- **GSAP is free** for commercial use since April 2025, plugins included — it is
+  *not* MIT: the standard license bars using it in a no-code animation builder
+  that competes with Webflow. `useGSAP()` auto-cleans tweens on unmount.
 - **In Next.js/RSC**, JS animation libraries force a contagious `"use client"`
   boundary — push it to the leaf; CSS scroll-driven animation forces none (another
   reason to default to it). Boundary mechanics live in `nextjs-landing-page`.
@@ -89,7 +93,7 @@ the motion accessibility floor).
 
 Motion implemented at the lowest-cost tier that fits the purpose, animating only
 compositor-safe properties, with `@supports` fallbacks and reduced-motion gating,
-no scroll-jacking, and any browser-support claim version-gated against caniuse.
+no scroll-jacking, and any browser-support claim checked against caniuse.
 
 ## References
 

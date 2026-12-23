@@ -6,11 +6,10 @@ below into a fresh session (with this repo's skills installed), replacing the
 parallelizes only the steps whose file surfaces are disjoint, and puts a
 verification gate after each build/harden step.
 
-Keep it honest: every percentage lift the skills mention is directional, not a
-promise, and version-dependent facts (shadcn Base UI, Tailwind v4, PPR, FAQ
-schema, EAA/ADA dates, the React2Shell CVE fix list) must be re-checked against
-current docs. If you have the `/cross` skill installed, cross-validate the
-strategy artifacts (step 1) before writing code.
+Keep it honest: no skill promises a conversion lift, and version-dependent facts
+(Next.js security releases, Cache Components, shadcn Base UI, Tailwind v4, rich
+results, EAA/ADA dates) must be re-checked against current docs. If you have the
+`/cross` skill installed, cross-validate the strategy artifacts (step 1) before writing code.
 
 ```
 /goal Build a complete, high-converting, accessible, fast landing page by composing this repo's ten skills. Work autonomously; invoke each skill by name. NEVER run git commit or git push - leave all changes in the working tree for me to review.
@@ -30,7 +29,7 @@ Order and gates (do not skip a gate):
    Gate: a written section plan, a copy doc, a DESIGN.md with the Direction block, and a passing ux-guardrails self-test exist before any code.
 
 2. Build (sequential - shared code):
-   - /nextjs-landing-page -> implement the page in Next.js App Router from the plan + copy + tokens. Client boundaries at leaves; metadata server-rendered; next/image priority on the LCP hero. Verify the app builds and the page renders; confirm React/Next versions are patched for CVE-2025-55182.
+   - /nextjs-landing-page -> implement the page in Next.js App Router from the plan + copy + tokens. Client boundaries at leaves; metadata server-rendered; next/image preload + fetchPriority="high" on the LCP hero. Verify the app builds and the page renders; confirm next is on the newest release of a supported major (a clean npm audit is not enough).
    - /scroll-motion -> add motion only where it earns it, lowest tier first (CSS). Gate: page still builds; animation honors prefers-reduced-motion.
 
 3. Harden (sequential - shared code):
@@ -41,7 +40,7 @@ Order and gates (do not skip a gate):
    - /landing-page-experimentation -> server/edge variant assignment (no anti-flicker snippet), server-side exposure logging, real-event instrumentation. For a low-traffic page, set up qualitative review instead of an underpowered A/B test.
 
 Rules:
-- Treat every % lift figure in the skills as directional, never a promise.
+- Never promise a conversion lift, and never put an unconfirmed number on the page.
 - Version-gate volatile facts against current docs before relying on them.
 - Parallelize only step 1 (disjoint files); the rest is sequential because it edits shared code.
 - Verify after each build/harden step by actually running the app, not just reading the diff.

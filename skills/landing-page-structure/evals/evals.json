@@ -56,6 +56,45 @@
         "recommends a linear section sequence with one dominant claim instead",
         "notes that if used, a bento grid needs a clear anchor cell (~2x the next) and a mobile re-prioritization pass"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "index.html gets signups from nobody, fix the structure",
+      "files": {
+        "index.html": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Tally</title></head>\n<body>\n<section id=\"hero\">\n<h1>Match supplier invoices with bank lines in minutes</h1>\n<a href=\"#form\">Start free trial</a>\n<a href=\"/demo\">Book a demo</a>\n<a href=\"/video\">Watch the video</a>\n<a href=\"/pdf\">Download the PDF</a>\n</section>\n<section id=\"features\"><h2>Features</h2><ul><li>Automatic matching</li><li>Bank-grade encryption</li><li>One-click export</li></ul></section>\n<section id=\"pricing\"><h2>Pricing</h2><p>29 euros a month. Cancel any time.</p></section>\n<section id=\"form\"><h2>Sign up</h2>\n<form action=\"/trial\" method=\"post\">\n<label>First name <input name=\"first\"></label>\n<label>Last name <input name=\"last\"></label>\n<label>Work email <input name=\"email\" type=\"email\"></label>\n<label>Phone <input name=\"phone\"></label>\n<label>Company <input name=\"company\"></label>\n<label>Job title <input name=\"title\"></label>\n<label>Company size <input name=\"size\"></label>\n<label>Country <input name=\"country\"></label>\n<label>How did you hear about us <input name=\"source\"></label>\n<button>Submit</button>\n</form></section>\n<footer>\n<blockquote>We closed March in one afternoon. - Ana Ruiz, bookkeeper, Ruiz y Cia</blockquote>\n<blockquote>The security review took ten minutes. - Jon Falk, IT lead, Nordlund AB</blockquote>\n<p>Tally Ltd</p>\n</footer>\n</body>\n</html>\n"
+      },
+      "expected_behavior": [
+        "moves each quote out of the footer to the claim or decision it supports",
+        "reduces the hero to one primary action and at most one soft secondary",
+        "cuts the trial form to the fields the trial needs",
+        "keeps the two real quotes word for word and invents none"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "index.html",
+            "\\A(?![\\s\\S]*<footer(?:(?!</footer>)[\\s\\S])*(?:Ana Ruiz|Jon Falk))"
+          ]
+        },
+        {
+          "file_contains": [
+            "index.html",
+            "We closed March in one afternoon"
+          ]
+        },
+        {
+          "file_regex": [
+            "index.html",
+            "<h1(?:(?!</section>|</header>|<a\\b)[\\s\\S])*(?:<a\\b(?:(?!</section>|</header>|<a\\b)[\\s\\S])*){1,2}(?:</section>|</header>)"
+          ]
+        },
+        {
+          "file_regex": [
+            "index.html",
+            "\\A(?:(?!<input\\b)[\\s\\S])*(?:<input\\b(?:(?!<input\\b)[\\s\\S])*){1,5}\\Z"
+          ]
+        }
+      ]
     }
   ]
 }

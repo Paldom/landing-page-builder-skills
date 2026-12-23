@@ -7,6 +7,63 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Added
+- `nextjs-landing-page`: how to refresh data with and without Cache Components. Projects
+  made with `create-next-app` 16 have it on, and there `export const revalidate` stops
+  the build.
+- `landing-page-experimentation`: a sample-size formula with a table, and two files for
+  a flicker-free test that were built and run on Next.js 16.5.
+- `scroll-motion`: a scroll reveal to copy that stays visible without browser support
+  and under reduced motion.
+- `landing-page-accessibility`: the WCAG 2.2 rules a landing page breaks most easily.
+  Sticky bars must not cover the focused element, and drag-only sliders need buttons.
+- `ux-guardrails` finds more: `focus:outline-none`, `outline-hidden` and `outline: 0`,
+  zoom blocked in a Next.js `viewport` export, and low contrast on Tailwind
+  `--color-background` / `--color-foreground`.
+- Test cases with automatic checks for all ten skills.
+
+### Changed
+- The README says who the skills are for, what each one gives you, and what they do
+  not do.
+- `scroll-motion`: Firefox has had CSS scroll-driven animations since version 159
+  (October 2026). The fallback is still needed for older browsers.
+- `ux-guardrails`: the Stop hook checks all changed files. It used to stop at 20.
+- `web-vitals-and-seo` starts with LCP, the metric most sites fail, and no longer
+  claims that Google takes hours to weeks to render a page.
+- Six reviewer notes in the eval files that expected the outdated facts were corrected.
+- skillskit 0.4 tooling: live evals against a real agent and stricter checks.
+- Conversion statistics without a traceable source are gone from every skill. One of
+  them, "57% of visitors never scroll", is a misquote of a study about viewing time.
+
+### Fixed
+- `nextjs-landing-page`: `priority` on `next/image` is deprecated since Next.js 16; the
+  skill now uses `preload` and `fetchPriority`. `middleware.ts` is now `proxy.ts`. The
+  explanation of Tailwind's `@theme inline` was the wrong way round.
+- `landing-page-accessibility`: large text starts at 24px, or 18.66px bold. The skill
+  said 18px and 14px, which let low-contrast text pass.
+- `landing-page-accessibility`: the US deadlines for state and local government moved to
+  April 26, 2027 and April 26, 2028. The EU act has no general grace period until 2030,
+  and very small service companies are exempt.
+- `scroll-motion`: Lenis does not break `position: sticky`; GSAP's core is 28 KB, not 9.
+- `visual-design-system`: the `DESIGN.md` section order has ten sections, not eight, and
+  its linter reports low contrast as a warning, not an error.
+- `ux-guardrails`: seven unmodified shadcn/ui components were blocked as critical, and
+  so was an `<img>` with an arrow function before its `alt`.
+- `ux-guardrails`: the Stop hook passed without checking anything when the project was a
+  subfolder of the repository, had no commit yet, or a file name had accents.
+- `ux-guardrails`: `ignoreFiles` had no effect on single edits, a bare
+  `ux-guardrails-ignore` comment did nothing, `.2s` was read as 2 seconds, some line
+  numbers were one too low, and a mistyped path in CI counted as a pass.
+  **The hook in your project is a copy:** install it again to get these fixes.
+
+### Security
+- `nextjs-landing-page` named React 19.2.1 and Next.js 16.0.7, 15.5.7 and 14.2.35 as safe.
+  All of them have known critical or high-severity holes today. If you followed that
+  advice, upgrade to the newest release of Next.js 16 or 15. The skill now looks up the
+  newest supported release, and warns that a clean `npm audit` is not proof.
+
 ## [0.2.0] - 2026-08-31
 
 ### Added
@@ -23,7 +80,6 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 ### Fixed
 - Findings the new lint gate surfaced in this repo's own scripts, fixed at the
   source; where a rule was wrong for a line it is suppressed there with its reason.
-
 
 ### Added
 - `ux-guardrails` — deterministic UX enforcement as Claude Code hooks: a

@@ -39,17 +39,19 @@ sections in code (`nextjs-landing-page`), or testing variants
    scrolling: *what is this, who is it for, why trust it, what do I do next* -
    i.e. one benefit headline, one supporting subhead, ONE primary CTA, one trust
    cue (a specific number, one review, or one known logo), and a real product
-   shot (screenshot / short muted loop / interactive demo), not stock art. The
-   majority of visitors never scroll past this screen (cited figures ~57%
-   desktop / ~64% mobile - directional, not a guarantee).
+   shot (screenshot / short muted loop / interactive demo), not stock art. This
+   screen gets the most attention: in NN/g's eye-tracking study people spent 57% of
+   their viewing time above the fold and 74% in the first two screens. (Often
+   misquoted as "57% never scroll". They do scroll, so the rest still counts.)
 3. **Sequence the body.** Order sections as the argument, with proof adjacent to
    each claim. Use a canonical spine (`references/structure-patterns.md`) and
    adapt - do not ship the default order unexamined. Scale length to purchase
    risk: ~5-7 sections for simple/low-consideration offers, ~10-12 for
    high-ticket B2B (more objection-handling, dual-stage CTA).
-4. **Place CTAs and proof.** One primary action, repeated every ~400-600px and
-   once more at the bottom (final CTA carries reassurance microcopy); at most one
-   lower-friction secondary action; sticky/floating CTA on mobile. Cap distinct
+4. **Place CTAs and proof.** One primary action, repeated after each section that
+   settles an objection and once more at the bottom (final CTA carries reassurance
+   microcopy); at most one lower-friction secondary action; sticky CTA on mobile, as
+   long as it never covers the focused field (`landing-page-accessibility`). Cap distinct
    proof *types* at 3-5; never centralize all proof in one block or the footer.
 5. **Design forms for the lowest necessary friction.** Default ~3 fields B2C,
    ~4-5 B2B; single-step under ~5 fields, multi-step at 5+ or genuine
@@ -61,18 +63,19 @@ sections in code (`nextjs-landing-page`), or testing variants
 ## The rules
 
 - **The page is one sequenced argument, not a section list.** Out-of-expected
-  order (pricing before the problem, features before trust) imposes
-  "reconciliation cost" that kills scroll momentum.
+  order (pricing before the problem, features before trust) makes the visitor hold
+  open questions, and they leave instead.
 - **Hero answers the four questions in the first screen** - one headline, one
   subhead, one primary CTA, one trust cue, real product shot.
 - **One primary CTA, repeated - not multiple competing CTAs.** A single soft
   secondary ("Watch 2-min tour") is fine; three co-equal buttons is the
-  anti-pattern. Sticky CTA and above-fold CTA do not stack additively.
+  anti-pattern.
 - **Proof goes adjacent to the claim it supports and to the decision point**
   (beside the CTA, the form, the pricing) - not centralized, not in the footer
   (footer proof ≈ no proof).
-- **Form field-count discipline.** Field count is the highest-leverage,
-  most-replicated form lever; below ~5 fields, *sequencing* beats subtraction.
+- **Form field-count discipline.** Keep a field only if the very next step uses the
+  answer; ask the rest later. It is the first form lever to pull. Below ~5 fields,
+  *sequencing* beats subtraction.
   Match length to traffic intent (cold → minimal, warm/high-intent → progressive
   profiling).
 - **Bento grid is for feature density, not personality.** Use it for a
@@ -93,4 +96,4 @@ their sibling skills.
 
 - `references/structure-patterns.md` - canonical section-order spines (B2B SaaS,
   narrative CRO arc), hero-pattern-by-funnel-temperature, the form
-  single-vs-multi-step decision, and the directional-vs-fact ledger.
+  single-vs-multi-step decision, and which popular statistics not to repeat.

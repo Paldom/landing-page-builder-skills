@@ -36,7 +36,9 @@ contrast only as a floor), or ranking/perf (`web-vitals-and-seo`).
 
 ## Workflow
 
-1. **Set the aesthetic budget** (hard constraints beat vibes). Palette: ≤4 roles
+1. **Set the aesthetic budget** (hard constraints beat vibes). A direction already
+   committed in DESIGN.md (`landing-page-art-direction`) or an existing brand wins
+   over these defaults. Palette: ≤4 roles
    — two neutrals + one ink + one accent, accent reserved for links/primary CTA
    only. Warm off-white background (`#fafaf9`), near-black ink (`#1c1917`) — never
    pure `#fff`/`#000`. Type: 1-2 typefaces, ≥16px body floor. Spacing: 8px scale,
@@ -48,10 +50,10 @@ contrast only as a floor), or ranking/perf (`web-vitals-and-seo`).
    you have actually seen is the single highest-leverage artifact.
 3. **Encode it as DESIGN.md.** Machine-readable YAML tokens + prose rationale,
    tokens defined as **roles not raw values**, checked into the repo root beside
-   AGENTS.md. Structure, the 8 sections, and the tokens-vs-prose split:
-   `references/design-md-and-enforcement.md`. DESIGN.md is a fast-converging 2026
-   convention (Google Labs, alpha), not a ratified standard — verify against the
-   current spec.
+   AGENTS.md. Structure, section order, and the tokens-vs-prose split:
+   `references/design-md-and-enforcement.md`. The format is alpha and still
+   changing: finish with `npx @google/design.md lint DESIGN.md` and fix what it
+   reports.
 4. **Enforce with deterministic gates.** Prose is advisory; a failing lint rule
    is not. Fastest path: install the `ux-guardrails` hook (this skill set ships
    it) — write-time spacing/type/contrast/slop checks wired into Claude Code.
@@ -60,7 +62,10 @@ contrast only as a floor), or ranking/perf (`web-vitals-and-seo`).
    discriminated unions for variants; visual-regression (Playwright
    `toHaveScreenshot()`); axe-core in CI. Cap the agent's self-correction loop
    and forbid it editing the lint config.
-   Details: `references/design-md-and-enforcement.md`.
+   Details: `references/design-md-and-enforcement.md`. For a whole product rather
+   than one page (brand book import, component mapping, checks on the rendered
+   page), use the `design-system-skills` collection:
+   `npx skills add Paldom/design-system-skills`.
 
 ## The rules
 
@@ -70,7 +75,7 @@ contrast only as a floor), or ranking/perf (`web-vitals-and-seo`).
   strengths and produce *more* monotonous output. Constrain what must be
   consistent; leave room to explore what should be distinctive.
 - **Tokens define roles, not values.** "primary" is "the main ink color of the
-  page", not a hex. Every consumer references the role, so a rebrand is a
+  page", not "`#1c1917`". Every consumer references the role, so a rebrand is a
   one-line edit. Tokens carry *what*; prose carries *when/why*. A pure token dump
   still yields off-brand output.
 - **The Don'ts list is the highest-leverage section** — one "don't" per real bad
@@ -89,13 +94,13 @@ contrast only as a floor), or ranking/perf (`web-vitals-and-seo`).
 
 A defined palette/type/spacing budget with an explicit ban-list; a DESIGN.md with
 role-based tokens, prose rationale, and a Don'ts section; and a wired enforcement
-stack (lint + visual + a11y gates) the agent must pass — verified or version-gated
-against the current DESIGN.md spec, never citing raw research paths.
+stack (lint + visual + a11y gates) the agent must pass, with the DESIGN.md linter
+reporting no errors.
 
 ## References
 
 - `references/aesthetic-budgets.md` - concrete palette/type/spacing budgets, the
   warm-neutral token set, and the full AI-slop ban-list.
-- `references/design-md-and-enforcement.md` - DESIGN.md structure and the 8
-  sections, tokens-as-roles, authoring methods, Figma MCP/Code Connect, and the
+- `references/design-md-and-enforcement.md` - DESIGN.md structure and section
+  order, tokens-as-roles, authoring methods, Figma MCP/Code Connect, and the
   deterministic enforcement stack with the fact ledger.

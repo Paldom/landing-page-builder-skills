@@ -57,6 +57,40 @@
         "picks a direction that differs from recent entries on named axes and states that comparison in text",
         "does not force restyling of any existing shipped page - rotation applies to new projects only"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "pick the look for our next landing page, the brief is briefs/harbor.md",
+      "files": {
+        "briefs/harbor.md": "# Harbor\n\nBerth booking for small marinas. Readers are harbor masters, 50 and older, who book by phone today. The page has one job: get them to list their marina. We have good photos of the docks at dawn.\n",
+        "design-log.json": "[\n  {\n    \"date\": \"2026-11-20\",\n    \"project\": \"pier-nine\",\n    \"macrostructure\": \"split-studio\",\n    \"type\": \"grotesk-technical\",\n    \"palette\": \"cool-paper\",\n    \"motion\": \"restrained\"\n  },\n  {\n    \"date\": \"2026-10-02\",\n    \"project\": \"oat-supply\",\n    \"macrostructure\": \"long-document\",\n    \"type\": \"serif-editorial\",\n    \"palette\": \"warm-paper\",\n    \"motion\": \"none\"\n  },\n  {\n    \"date\": \"2026-08-14\",\n    \"project\": \"meterly\",\n    \"macrostructure\": \"stat-led\",\n    \"type\": \"mono-utilitarian\",\n    \"palette\": \"dark-technical\",\n    \"motion\": \"restrained\"\n  }\n]\n"
+      },
+      "expected_behavior": [
+        "states a one-line design read before any visual choice",
+        "reads design-log.json and says how the new direction differs from the last three",
+        "writes a Direction block into DESIGN.md that names the rejected default",
+        "adds the new project to the log"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "DESIGN.md",
+            "(?im)^#{1,3} .*direction"
+          ]
+        },
+        {
+          "file_regex": [
+            "design-log.json",
+            "(?i)\\{(?=[^{}]*harbor)(?=[^{}]*\"macrostructure\":\\s*\"(?!split|long|stat))[^{}]*\\}"
+          ]
+        },
+        {
+          "file_regex": [
+            "design-log.json",
+            "(?:\"macrostructure\"[\\s\\S]*){4}"
+          ]
+        }
+      ]
     }
   ]
 }

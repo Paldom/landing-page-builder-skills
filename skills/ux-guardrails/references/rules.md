@@ -13,9 +13,9 @@ exact triggers, thresholds, and provenance. Severity: **critical** blocks
 
 | id | fires on | why |
 | --- | --- | --- |
-| `a11y.viewport-zoom` | `user-scalable=no` or `maximum-scale=1` | WCAG 1.4.4 — never disable pinch zoom |
+| `a11y.viewport-zoom` | `user-scalable=no` or `=0`, `maximum-scale` below 2, and the same in a Next.js `viewport` export (`userScalable: false`, `maximumScale: 1`) | WCAG 1.4.4 — text must zoom to 200% |
 | `a11y.img-alt` | `<img>` with no `alt=` (spread-props `{...}` tags skipped) | screen readers announce the filename; `alt=""` if decorative |
-| `a11y.focus-visible` | `outline-none`/`outline: none` in a file with no `focus-visible`, `focus:ring`, `focus:outline`, or `focus-within` anywhere | keyboard users lose the focus indicator entirely |
+| `a11y.focus-visible` | `outline-none`, `outline-hidden`, `outline: none` or `outline: 0` on a control (native element, `Button`/`Link`/`Input`, `onClick`, `tabIndex={0}`), with a `focus:` prefix, or in CSS or a class string outside a tag — when nothing in the file styles focus (`focus-visible`, `focus-within`, `focus:` ring/outline/bg/text/border/shadow/underline, `data-highlighted`). Dialog, menu and other containers are skipped | keyboard users lose the focus indicator entirely |
 | `a11y.positive-tabindex` | `tabindex`/`tabIndex` ≥ 1 | breaks natural focus order; use 0 or restructure |
 | `a11y.div-onclick` (advisory) | `<div>`/`<span>` with `onClick` and no `role`/`onKeyDown`/`tabIndex` in the tag | not keyboard-operable; prefer `<button>`/`<a>`. Advisory because wrappers sometimes delegate |
 
@@ -45,7 +45,7 @@ if the project commits to a strict 8px grid.
 | --- | --- | --- |
 | `color.raw-scale` | advisory | raw Tailwind palette classes (`bg-blue-500`, `text-neutral-500`, `from-purple-400`, all hues incl. grays) — semantic tokens (`bg-primary`, `text-muted-foreground`) are the shadcn canon |
 | `color.raw-hex-class` | advisory | `bg-[#ff0000]`-style hardcoded hex in classes |
-| `color.contrast-pair` | **critical** | any CSS custom-property pair `--x` / `--x-foreground` (plus `--background`/`--foreground`) in the same rule block, both resolvable to literal hex/rgb/hsl/oklch, with WCAG contrast < `contrastMin` (default 4.5:1) |
+| `color.contrast-pair` | **critical** | any CSS custom-property pair `--x` / `--x-foreground` (plus `--background`/`--foreground` and `--color-background`/`--color-foreground`) in the same rule block, both resolvable to literal hex/rgb/hsl/oklch, with WCAG contrast < `contrastMin` (default 4.5:1) |
 
 Contrast implementation: OKLCH → OKLab → linear sRGB (gamut-clamped), hex/rgb
 gamma-decoded, relative luminance `0.2126R+0.7152G+0.0722B`, ratio
@@ -68,7 +68,7 @@ genuinely wants them ("the brief wins").
 | id | severity | fires on |
 | --- | --- | --- |
 | `motion.transition-all` | advisory | `transition-all` / `transition: all` — animates layout properties too |
-| `motion.slow-transition` | advisory | transition durations > `transitionMaxMs` (default 500ms; ~200ms feels responsive). Animations (`@keyframes` durations) are exempt — ambient loops are legitimately long |
+| `motion.slow-transition` | advisory | `duration-*` classes and `transition` declarations longer than `transitionMaxMs` (default 500ms; ~200ms feels responsive). Animations (`@keyframes` durations) are exempt — ambient loops are legitimately long |
 | `motion.ease-in-ui` | advisory | standalone `ease-in` (not `ease-in-out`, not `--ease-in` token definitions) — delays the visible start; enters want ease-out |
 | `motion.reduced-motion` | advisory | a CSS file adding `@keyframes` with no `prefers-reduced-motion` in the same file — verify a global guard exists |
 
@@ -86,6 +86,8 @@ Run only in Stop/CLI mode (whole changeset visible):
 `maxFontFamilies`, `transitionMaxMs`, `ignoreRules` (rule ids), `ignoreFiles`
 (path substrings). Inline: a `ux-guardrails-ignore <rule-id …>` comment on the
 finding's line or the line above (no id = suppress all rules on that line).
+CSS comments are not linted. A config file that is not valid JSON is reported on
+stderr and the defaults apply.
 WCAG floors (`contrastMin`, the a11y criticals) should never be relaxed —
 config exists to fit the project's scale, not to lower the floor.
 

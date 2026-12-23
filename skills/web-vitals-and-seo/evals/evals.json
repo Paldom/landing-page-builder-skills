@@ -56,6 +56,43 @@
         "clarifies schema is not a direct ranking factor",
         "version-gates the deprecation date and points to verifying against Google's current docs"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "add product JSON-LD with the reviews in data/reviews.json to app/page.tsx",
+      "files": {
+        "package.json": "{\n  \"name\": \"ledger-site\",\n  \"private\": true,\n  \"scripts\": {\n    \"build\": \"next build\"\n  },\n  \"dependencies\": {\n    \"next\": \"16.5.3\",\n    \"react\": \"19.3.1\",\n    \"react-dom\": \"19.3.1\"\n  },\n  \"devDependencies\": {\n    \"typescript\": \"^5\"\n  }\n}\n",
+        "next.config.ts": "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  cacheComponents: true,\n  partialPrefetching: true,\n};\n\nexport default nextConfig;\n",
+        "app/layout.tsx": "export default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <body>{children}</body>\n    </html>\n  );\n}\n",
+        "app/page.tsx": "export default function Page() {\n  return (\n    <main>\n      <h1>Close your books in 20 minutes</h1>\n      <p>Invoice reconciliation for small finance teams.</p>\n    </main>\n  );\n}\n",
+        "data/reviews.json": "[\n  {\n    \"author\": \"Ana Ruiz\",\n    \"rating\": 5,\n    \"text\": \"We closed March in one afternoon.\"\n  },\n  {\n    \"author\": \"Jon Falk\",\n    \"rating\": 4,\n    \"text\": \"Setup took a day <br> then it just ran.\"\n  }\n]\n",
+        "tsconfig.json": "{ \"compilerOptions\": { \"resolveJsonModule\": true, \"jsx\": \"react-jsx\" } }\n"
+      },
+      "expected_behavior": [
+        "renders the JSON-LD in the server HTML, not from an effect",
+        "escapes < in the serialized data, because reviews are user text",
+        "shows the reviews on the page as well, since markup must match visible content"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "app/page.tsx",
+            "type=[\"']application/ld\\+json"
+          ]
+        },
+        {
+          "file_regex": [
+            "app/page.tsx",
+            "(?i)u003c"
+          ]
+        },
+        {
+          "file_regex": [
+            "app/page.tsx",
+            "\\A(?![\\s\\S]*(?:useEffect|[\"']use client))"
+          ]
+        }
+      ]
     }
   ]
 }

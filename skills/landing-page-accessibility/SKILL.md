@@ -14,9 +14,10 @@ AI website builders scaffold a page in seconds, but the output is an
 "accessibility black box": div-soup with no semantic landmarks, silent keyboard
 traps, DOM/focus order that doesn't match the visual order, hallucinated or
 generic alt text (`alt="image"` passes a scanner but fails the requirement), and
-either missing or *over*-applied ARIA. The governing correction — verbatim in the
-W3C ARIA spec — is **"No ARIA is better than bad ARIA"**: pages *with* ARIA
-average more errors than pages without, because devs reach for
+either missing or *over*-applied ARIA. The governing correction, from the W3C ARIA
+Authoring Practices Guide, is **"No ARIA is better than bad ARIA"**: home pages
+*with* ARIA average 59 detected errors, pages without it 42 (WebAIM Million, 2026).
+Devs reach for
 `<div role="button">` and never wire up the keyboard, focus, and state that
 `<button>` gives for free. And **accessibility overlays are a liability, not a
 fix.**
@@ -36,29 +37,32 @@ Next.js implementation (`nextjs-landing-page`), or testing
 ## Workflow
 
 1. **Semantic HTML before ARIA.** Use `<button>`, `<a>`, `<nav>`, `<main>`,
-   `<header>`, `<footer>`, `<label for>` — not ARIA'd divs. Semantic HTML alone
-   delivers ~80% of accessibility value. ARIA only where no native element
+   `<header>`, `<footer>`, `<label for>` — not ARIA'd divs. ARIA only where no native element
    expresses the behavior (live regions, custom tabs/accordions/dialogs,
    `aria-label` on icon-only buttons). Full rule set: `references/wcag-checklist.md`.
 2. **Structure and contrast.** One `<h1>`, sequential headings; contrast 4.5:1
-   normal text, 3:1 large text and non-text UI; visible `:focus-visible`
-   indicators clearing 3:1 (the shadcn default subtle ring commonly fails this).
+   normal text, 3:1 large text (**24px, or 18.66px bold**) and non-text UI; visible
+   `:focus-visible` indicators clearing 3:1 (the shadcn default subtle ring
+   commonly fails this). **A sticky header, sticky CTA or cookie bar must not cover
+   the focused element** (2.4.11, new in 2.2): set `scroll-padding` to its height.
 3. **Interactive targets and forms.** Target size ≥ 24x24 CSS px (44x44
    recommended). Every input has a real `<label>` (placeholder is not a label);
    errors in text, inline near the field, *and* summarized in a linked
    `role="alert"` region with focus moved to it on submit. Mark optional fields;
-   WCAG 2.2 adds 3.3.7 Redundant Entry and 3.3.8 Accessible Authentication (no
-   puzzle CAPTCHAs).
+   WCAG 2.2 adds 3.3.7 Redundant Entry (multi-step forms) and 3.3.8 Accessible
+   Authentication (no puzzle CAPTCHA at login; avoid one on the lead form too). Sliders and drag-only
+   carousels need buttons too (2.5.7).
 4. **Keyboard, alt text, motion.** Tab through the whole page (logical order, no
    traps, skip link); meaningful alt for content images, `alt=""` for decorative;
    honor `prefers-reduced-motion` (reduce, don't delete) and provide pause for
-   anything auto-playing over 5s.
+   anything auto-playing over 5s. Check the page at 320px width and at 200% zoom.
 5. **Verify beyond the scanner.** axe-core / Lighthouse a11y catch only ~30-40%
    of real issues — a **floor, not proof**. Do one keyboard-only walkthrough + one
    screen-reader spot check (NVDA/VoiceOver) before ship; gate axe-core/Pa11y in
    CI. **Never install an overlay widget.**
-6. **State legal drivers as version-gated.** EAA and ADA dates drift — see
-   `references/wcag-checklist.md` and verify against the authoritative source.
+6. **State legal drivers with their source.** The dates move (the US ones moved by
+   a year in April 2026) — see `references/wcag-checklist.md` and verify against
+   the authoritative source.
 
 ## The rules
 
@@ -82,8 +86,8 @@ Next.js implementation (`nextjs-landing-page`), or testing
 
 A page that passes WCAG 2.2 AA on semantics, contrast, focus, target size, forms,
 keyboard, and reduced motion; a CI axe-core gate plus a documented manual
-keyboard + screen-reader pass; no overlay widget; and legal-deadline claims
-version-gated against the authoritative source.
+keyboard + screen-reader pass; no overlay widget; and every legal deadline given
+with its source.
 
 ## References
 

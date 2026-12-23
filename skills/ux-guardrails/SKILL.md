@@ -25,9 +25,9 @@ generic test/format hooks (that's ordinary repo tooling).
 
 ## Severity model (two tiers, on purpose)
 
-- **critical** — objectively wrong, blocks: disabled zoom, `<img>` without
-  `alt`, `outline-none` with no focus-visible replacement, positive tabindex,
-  token pairs below 4.5:1. The agent must fix these.
+- **critical** — objectively wrong, blocks: zoom disabled or capped below 200%,
+  `<img>` without `alt`, a control whose outline is removed with no focus style
+  instead, positive tabindex, token pairs below 4.5:1. The agent must fix these.
 - **advisory** — drift and slop tells, informs but never blocks: off-scale
   spacing, arbitrary text sizes, raw palette classes, gradient text, slow
   transitions. Per-edit nagging on taste rules has been observed to make agents
@@ -54,7 +54,7 @@ Escape hatches (use these; never weaken the script): a
    {
      "hooks": {
        "PostToolUse": [
-         { "matcher": "Edit|Write|MultiEdit",
+         { "matcher": "Edit|Write",
            "hooks": [{ "type": "command",
              "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/ux_lint.mjs\"",
              "timeout": 10 }] }
@@ -76,19 +76,27 @@ Escape hatches (use these; never weaken the script): a
      "transitionMaxMs": 500, "ignoreRules": [], "ignoreFiles": [] }
    ```
 
-   Defaults match this repo's `visual-design-system` budgets. WCAG floors are
-   the one thing config should never be used to relax.
+   The 4px step accepts everything on the `visual-design-system` 8px scale plus
+   half steps; set 8 to hold the project to that scale. WCAG floors are the one
+   thing config should never be used to relax.
 
-3. **Run it in CI too** (same script, exit 1 on criticals):
+3. **Clear the baseline once.** `node .claude/hooks/ux_lint.mjs app components`
+   before you hand over, because the Stop hook also sees files the session did not
+   write. **A fresh `shadcn init` fails here:** the neutral theme's
+   `--muted-foreground` on `--muted` is 4.34:1. Darken it to `oklch(0.54 0 0)` in
+   `:root`; do not ignore the rule.
+
+4. **Run it in CI too** (same script, exit 1 on criticals, 2 if no path exists):
 
    ```bash
    node .claude/hooks/ux_lint.mjs src/ app/ styles/
    ```
 
-4. **Token contrast needs the pairing convention.** Contrast is computed only
+5. **Token contrast needs the pairing convention.** Contrast is computed only
    for CSS custom properties following the shadcn `--x` / `--x-foreground`
-   convention (plus `--background`/`--foreground`), with resolvable literal
-   values (hex, rgb, hsl, oklch — no `var()` chains, `color-mix`, or alpha).
+   convention (plus `--background`/`--foreground`, also with Tailwind's `--color-`
+   prefix), both in the same rule block, with resolvable literal values (hex, rgb,
+   hsl, oklch — no `var()` chains, `color-mix`, or alpha).
    Anything unresolvable is skipped **silently by design** — a lint that
    false-positives on values it can't parse gets uninstalled.
 
@@ -98,7 +106,7 @@ Escape hatches (use these; never weaken the script): a
   becomes the agent's repair instruction (the write already landed —
   PostToolUse steers the next step, it cannot undo). Advisories → injected as
   context, never block.
-- **Stop** lints all git-changed UI files (capped at 20). Criticals → exit 2
+- **Stop** lints all git-changed and untracked UI files. Criticals → exit 2
   blocks finishing, **once** — it honors `stop_hook_active`, so a stuck
   false positive can never loop the session.
 - Cross-file budgets (font-family count) run only at Stop/CLI where the whole
@@ -107,7 +115,8 @@ Escape hatches (use these; never weaken the script): a
 ## Output spec
 
 Findings as `file:line [SEVERITY] [rule-id] message`, grouped by file, ending
-with a `N critical, M advisory` budget line and the ignore instruction. The
+with a `N critical, M advisory` budget line and the ignore instruction. Files
+read: `.tsx`, `.jsx`, `.css`, `.html`; Vue, Svelte, Astro and SCSS are not. The
 full rule catalog with thresholds and rationale: `references/rules.md`.
 
 ## Gotchas

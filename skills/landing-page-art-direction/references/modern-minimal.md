@@ -32,24 +32,25 @@ numbers produces empty flat pages. Minimal is precision, not absence.
 
 CSS-first (Tailwind v4 `@theme`) starting point — near-neutral single-hue,
 chroma ≤ 0.025 for every neutral, saturation reserved for one accent and
-destructive states:
+destructive states. Replace the hue (260 here) and the accent with your own:
 
 ```css
 @theme {
   --color-background: oklch(1 0 0);
-  --color-foreground: oklch(0.145 0.02 var(--hue));
-  --color-muted-foreground: oklch(0.46 0.015 var(--hue));
-  --color-border: oklch(0.91 0.005 var(--hue));
-  --color-primary: oklch(0.205 0.02 var(--hue));
-  --color-primary-foreground: oklch(0.985 0.005 var(--hue));
-  --color-accent: /* the ONE saturated choice, chroma 0.12-0.22 */;
-  --color-accent-foreground: /* verified >= 4.5:1 against accent */;
+  --color-foreground: oklch(0.145 0.02 260);
+  --color-muted-foreground: oklch(0.46 0.015 260); /* 7.1:1 on the background */
+  --color-border: oklch(0.91 0.005 260);
+  --color-primary: oklch(0.205 0.02 260);
+  --color-primary-foreground: oklch(0.985 0.005 260);
+  --color-accent: oklch(0.5 0.18 260); /* the ONE saturated choice, chroma 0.12-0.22 */
+  --color-accent-foreground: oklch(0.985 0.005 260); /* 5.9:1 on the accent */
 }
 ```
 
 Dark mode = flip lightness in `.dark {}` (fg 0.145 ↔ 0.985), lower accent
-chroma slightly. Keep every `--x`/`--x-foreground` pair resolvable to literal
-values so `ux-guardrails` can verify contrast mechanically.
+chroma slightly. Write literal values, not `var(--hue)`: `ux-guardrails` checks the
+contrast of a `--x`/`--x-foreground` pair only when it can read both, and skips
+the rest without a word.
 
 ## Anti-boring mechanisms
 

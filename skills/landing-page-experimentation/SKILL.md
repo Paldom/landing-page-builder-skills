@@ -14,12 +14,11 @@ Teams bolt a client-side A/B script onto a page; it swaps the DOM after render
 (flash of original content, 200-500ms delay), and the anti-flicker snippet that
 hides the body to mask it directly tanks LCP/CLS — so the test *suppresses* the
 conversion it measures. Then they run tests that can never reach significance
-(only ~13% of tests produce a winner; low-traffic pages can't clear the ~300
-conversions/variant floor), and trust analytics corrupted by bot/AI traffic
-(0-second sessions, some ad-driven tests >98% bots) and ad-blockers that eat
-10-30% of client events. The deepest scar: tooling isn't the lever — the same AI
-CRO tools deliver a few % lift DIY vs several-fold more expert-guided, because
-**human hypothesis quality is what moves the number.**
+(published win rates run from 8% to 33% even at Airbnb, Google and Microsoft, and
+low-traffic pages can't clear the ~300 conversions/variant floor), and trust
+analytics corrupted by bot traffic (0-second sessions) and by ad-blockers that eat
+client events. The deepest scar: tooling isn't the lever — **human hypothesis
+quality is what moves the number.**
 
 ## When to use / when NOT to use
 
@@ -33,17 +32,21 @@ Not for: writing the variants (`landing-page-copywriting`), section design
 
 ## Workflow
 
-1. **Assign the variant server-side / at the edge** (Next.js middleware,
-   Cloudflare Workers) and render the correct HTML — no client DOM swap, no
-   anti-flicker snippet. Persist the assignment in a cookie so a visitor always
+1. **Assign the variant server-side / at the edge** (Next.js `proxy.ts`, named
+   `middleware.ts` before Next 16; Cloudflare Workers) and render the correct HTML
+   — no client DOM swap, no anti-flicker snippet. Persist the assignment in a cookie so a visitor always
    sees the same variant; **log exposure server-side at assignment time**
    (ad-blockers drop client events). Use the **precompute pattern** (encode the
    variant into a URL segment) so each variant stays statically cached — don't
-   call `cookies()`/`headers()` in a root layout. Details:
+   call `cookies()`/`headers()` in a root layout. Working files to copy:
    `references/experimentation-guide.md`.
-2. **Size the test before running it.** ~300+ conversions/variant floor; ≥2 weeks
-   covering multiple weekday/weekend cycles; run an **A/A test first** to catch
-   tooling bugs; pre-commit the sample size and **never peek / stop early**.
+2. **Size the test before running it.** Ask for the baseline rate and the smallest
+   lift worth shipping, then: **visitors per variant ≈ 16 × (1 − p) / (p × lift²)**,
+   which is about **16 / lift²** conversions per variant. So a 10% relative lift
+   needs ~1,600 conversions per variant; the ~300 floor only shows lifts of ~23% and
+   up. Run ≥2 weeks covering multiple weekday/weekend cycles; run an **A/A test
+   first** to catch tooling bugs; pre-commit the sample size and **never stop early
+   on a peek**, unless the tool uses sequential statistics.
 3. **Pick A/B vs bandit deliberately.** Fixed-split **A/B for permanent
    structural decisions** (pricing, core UX) needing clean causal certainty;
    **multi-armed bandit (Thompson Sampling) for many-variant, short-lived,
@@ -53,7 +56,7 @@ Not for: writing the variants (`landing-page-copywriting`), section design
    server-side; watch for 0-second-session / ~100%-bounce spikes and metronome hit
    patterns. Unfiltered, a bandit "wins" by optimizing for scraper behavior.
 5. **Instrument real events, not vanity counts.** GA4 `generate_lead` /
-   `purchase` / `add_to_cart` plus custom scroll-depth (GA4's default scroll event
+   `purchase` / `add_to_cart` marked as key events, plus custom scroll-depth (GA4's default scroll event
    fires only at 90%; bounce is now the inverse of engagement). Heatmaps/session
    recordings generate hypotheses; A/B validates them.
 6. **Know the honest limit.** Most pages lack the traffic to test the levers that
@@ -65,23 +68,24 @@ Not for: writing the variants (`landing-page-copywriting`), section design
 - **Server/edge variant assignment + server-rendered HTML** = zero flicker,
   neutral-to-positive CWV, no anti-flicker snippet.
 - **Server-side exposure logging** — client events are lost to ad-blockers.
-- **~300 conversions/variant, ≥2-week multi-cycle, A/A first, no peeking.**
+- **Sample size from the formula, never under ~300 conversions/variant; ≥2-week
+  multi-cycle, A/A first, no peeking.**
 - **A/B for causal/permanent; bandit for many-variant/short-lived;** bandits need
   a conversion floor.
 - **Bot/AI traffic is real and must be filtered** before trusting deltas.
 - **Real-event instrumentation** over pageview vanity metrics.
 - **Human hypothesis quality is the lever, not the tool** — more automation
   without discipline just accelerates false winners.
-- **Every lift % in the research is directional, never a promise** (the 13% win
-  rate baseline means published wins are survivors, not the average).
+- **Never promise a lift from a case study.** Most tests do not win, so published
+  wins are survivors, not the average.
 
 ## Output
 
 Server/edge variant assignment with server-side exposure logging; a pre-committed
-sample size honoring the ~300/variant floor and multi-cycle duration; an explicit
-A/B-vs-bandit choice; bot filtering; real-event instrumentation; and every tool
-name, pricing, and lift number version-gated or flagged directional — with a clear
-"use qualitative review instead" path for low-traffic pages.
+sample size computed from the baseline and the smallest lift worth shipping, with
+the run time it implies; an explicit A/B-vs-bandit choice; bot filtering;
+real-event instrumentation — with a clear "use qualitative review instead" path
+for low-traffic pages.
 
 ## References
 

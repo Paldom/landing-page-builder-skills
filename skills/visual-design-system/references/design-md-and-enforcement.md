@@ -12,19 +12,28 @@ ingests it, and how to enforce it so the agent cannot route around it.
 A single repo-root file pairing machine-readable tokens with human-readable
 rationale — the design-context counterpart to AGENTS.md/CLAUDE.md.
 
-1. **YAML front matter** — normative tokens: colors, typography, spacing,
-   border-radius, components, with typed values and `{path.to.token}`
-   cross-references. Follows the **W3C DTCG** token structure, so it can export to
-   `tokens.json` or a Tailwind config.
-2. **Markdown body** — eight canonical `##` sections, **in order** (the model
-   reads top-to-bottom): Overview, Colors, Typography, Layout, Elevation & Depth,
-   Shapes, Components, Do's and Don'ts.
+1. **YAML tokens** — normative values: `colors`, `typography`, `spacing`, `rounded`,
+   `components`, with `{path.to.token}` cross-references. In the front matter, or
+   in fenced `yaml` blocks inside the matching section. Inspired by **W3C DTCG**
+   and exportable to it.
+2. **Markdown body** — `##` sections. Any may be missing, but those present must
+   keep this order: Overview, Colors, Typography, Layout, Elevation & Depth,
+   Shapes, Motion & Micro-interaction, Voice & Content Strategy, Components, Do's
+   and Don'ts. Other headings, such as the `## Direction` block from
+   `landing-page-art-direction`, are allowed: put it after Overview.
 
-Google Labs published the draft spec (Apache-2.0) in **April 2026**; it ships a
-CLI — `npx @google/design.md lint DESIGN.md` catches broken token refs, WCAG AA
-contrast failures, orphaned tokens, and section-order violations, plus `diff` and
-`export` (Tailwind / DTCG). **The format is alpha and actively changing** — verify
-the current spec at the repo below before relying on exact field names.
+Google Labs publishes the spec (Apache-2.0) with a CLI:
+
+- `npx @google/design.md lint DESIGN.md` reports broken token references, contrast
+  below WCAG AA, orphaned tokens and wrong section order as JSON. It exits 1 on
+  **errors only**: low contrast and wrong order are *warnings*, so read the output
+  or fail your gate on `summary.warnings`.
+- `diff` compares two versions; `export --format css-tailwind` writes a Tailwind v4
+  `@theme` block, `--format dtcg` a `tokens.json`.
+- On Windows call it as `npx -p @google/design.md designmd lint DESIGN.md`.
+
+**The format is alpha and actively changing** (checked with CLI 0.5.0, December
+2026). `npx @google/design.md spec` prints the version you have installed.
 
 ## Tokens as roles
 
@@ -51,9 +60,10 @@ files degrade past ~150-200 discrete instructions — keep them lean.
 
 ## Figma MCP & Code Connect
 
-Figma Dev Mode MCP + Code Connect feed the agent real component/prop/import
+The Figma MCP server + Code Connect feed the agent real component/prop/import
 mappings, so it emits `<Button variant="primary">` instead of guessing a Tailwind
-div. Caveats: requires a paid Figma tier, and it still collapses to generic output
+div. The server works on every plan with a listed client; Code Connect needs a paid
+plan and a Full or Dev seat. It still collapses to generic output
 without a project rules file instructing the agent to reuse existing components.
 It complements DESIGN.md (tokens); it does not replace the enforcement layer.
 
@@ -67,8 +77,8 @@ top:
 - **Lint:** ESLint `no-restricted-imports` (block legacy components) + custom
   `no-arbitrary-colors` / `no-hardcoded-colors` (raw hex → error),
   `no-arbitrary-spacing`, `no-inline-styles`.
-- **Style:** Stylelint `declaration-strict-value` — off-scale hex/px rejected at
-  compile.
+- **Style:** Stylelint with the `stylelint-declaration-strict-value` plugin — raw
+  hex/px where a variable is required fails the lint.
 - **Types:** TypeScript **discriminated unions** so an invalid variant/prop combo
   is a *type* error.
 - **Visual:** screenshot diff — Chromatic, Percy, or Playwright
@@ -81,8 +91,9 @@ Operational rules:
 
 - Prefer **semantic tokens** (`bg-card`, `variant="primary"`) — models reason
   about meaning, not hex math.
-- Surface violations via a `PostToolUse` hook that **blocks the write**, so stderr
-  becomes a deterministic repair instruction.
+- Surface violations via a `PostToolUse` hook that exits 2: the write has already
+  landed, but stderr reaches the agent as a deterministic repair instruction. Only a
+  `PreToolUse` hook can stop a write.
 - **Cap the self-correction loop** (~7 iterations) to avoid whack-a-mole and cost
   blowup.
 - **Meta-rules:** forbid the agent editing lint/CI config, adding
@@ -92,22 +103,18 @@ Operational rules:
 
 ## Fact ledger
 
-- **STABLE:** DESIGN.md dual-layer format & 8-section order; tokens-as-roles; the
-  budgets in `aesthetic-budgets.md`; all named tooling (ESLint/Stylelint rules,
-  Chromatic/Percy/Playwright, axe-core, Figma MCP + Code Connect); enforcement
-  over prose; cap-the-loop; layered agent files; W3C DTCG token spec.
-- **DRIFT-PRONE (version-gate):** DESIGN.md is an alpha convention, not a ratified
-  cross-tool spec — Google Labs open-sourced it ~April 2026; CLI rule set,
-  section aliases, and component-property list may shift. Verify the current spec.
-  The static-file-vs-live-MCP-server scaling debate (Atlassian) is unsettled.
-- **UNVERIFIABLE-STAT (directional only):** all slop-scale numbers, token-coverage
-  %, adoption %, "instruction quality +4%/-3%", "78-98% token savings", axe-core
-  coverage %, regression-rate %. Never state as fact.
+- **STABLE:** tokens plus prose in one file; tokens-as-roles; the budgets in
+  `aesthetic-budgets.md`; the named tooling; enforcement over prose; cap-the-loop;
+  layered agent files.
+- **DRIFT-PRONE (version-gate):** the DESIGN.md section list, field names and lint
+  rules (alpha; two sections were added since the first draft); Figma plan limits.
+- **Do not quote** "slop scores", token-savings or adoption percentages: no
+  traceable source.
 
 ## Sources
 
 - DESIGN.md spec & CLI: https://github.com/google-labs-code/design.md
 - Vercel — design-systems-to-agent-skills (source-verified extraction): https://github.com/vercel-labs/design-systems-to-agent-skills
 - Making AI agents follow your design system: https://www.builder.io/blog/how-to-make-ai-agents-follow-your-design-system
-- Figma Dev Mode MCP + Code Connect: https://developers.figma.com/docs/figma-mcp-server/create-skills/
+- Figma MCP server: https://help.figma.com/hc/en-us/articles/32132100833559 · Code Connect: https://help.figma.com/hc/en-us/articles/23920389749655-Code-Connect
 - W3C Design Tokens (DTCG): https://www.w3.org/community/design-tokens/

@@ -48,14 +48,15 @@ conversion rewriting).
    this sentence add information or just words? Cut anything that fails. Banned
    vocabulary and AI tells: `references/copywriting-playbook.md`.
 5. **Hand off for human edit.** State plainly that raw output should be
-   human-edited before shipping, and that specific % lift numbers from the
-   research are directional, not promises.
+   human-edited before shipping, and list every claim, number and name that still
+   needs the owner's confirmation.
 
 ## The rules
 
 - **Clarity over cleverness.** The hero answers *what is this, who is it for, why
-  care* in 3-5 seconds. ~80% of visitors read only the headline and first
-  subhead. Read at a 5th-7th-grade level.
+  care* in 3-5 seconds. People scan: in NN/g's test 79% scanned a new page and 16%
+  read it word by word, so headings must carry the argument alone. Write at a
+  5th-7th-grade level (finance is the known exception).
 - **Headlines: outcome-first + specific.** Use `[specific outcome] for [specific
   audience] without [pain]`, anchored with a number or timeframe ("Cut invoice
   reconciliation from 3 days to 20 minutes"). Statements beat questions. ~4-11
@@ -98,8 +99,8 @@ conversion rewriting).
 
 Copy that is customer-sourced, specific, one-primary-CTA, message-matched, and
 free of the banned AI tells - delivered as labeled blocks (headline / subhead /
-bullets / proof / CTA), with any research % framed as directional and a note that
-a human edit pass is expected.
+bullets / proof / CTA), with a list of claims to confirm and a note that a human
+edit pass is expected.
 
 ## References
 

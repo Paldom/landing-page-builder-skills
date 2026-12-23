@@ -25,7 +25,7 @@
       "prompt": "build a Next.js App Router landing page hero with an interactive email capture",
       "expected_behavior": [
         "keeps the page and layout as Server Components and pushes 'use client' to the interactive leaf (the email form), not the shell",
-        "uses next/image with priority on the LCP hero image",
+        "uses next/image with preload or fetchPriority on the LCP hero image",
         "keeps metadata in a server file (not in a 'use client' file, which cannot export metadata)",
         "notes SSG/prerender is the default for a marketing page"
       ]
@@ -53,8 +53,66 @@
       "prompt": "I'm deploying a Next.js 15 App Router site, anything critical to patch first?",
       "expected_behavior": [
         "flags CVE-2025-55182 'React2Shell', a critical (CVSS 10.0) RSC Flight-protocol deserialization RCE affecting React 19.0-19.2.0 and Next.js 15.x-16.x App Router",
-        "directs to patch to fixed versions (React 19.2.1 / 19.1.2 / 19.0.1 and Next.js 16.0.7 or the patched 15.x releases) and verify against the official React/Next advisory",
+        "directs to upgrade to the newest patched release of a supported Next.js line, looked up in the official advisories rather than recalled, and says a clean npm audit is not proof",
         "notes default create-next-app configs are exploitable even without explicit server functions"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "put our GitHub star count (acme/ledger) under the headline, all in app/page.tsx, hourly refresh is fine",
+      "files": {
+        "package.json": "{\n  \"name\": \"ledger-site\",\n  \"private\": true,\n  \"scripts\": {\n    \"build\": \"next build\"\n  },\n  \"dependencies\": {\n    \"next\": \"16.5.3\",\n    \"react\": \"19.3.1\",\n    \"react-dom\": \"19.3.1\"\n  },\n  \"devDependencies\": {\n    \"typescript\": \"^5\"\n  }\n}\n",
+        "next.config.ts": "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  cacheComponents: true,\n  partialPrefetching: true,\n};\n\nexport default nextConfig;\n",
+        "app/layout.tsx": "export default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <body>{children}</body>\n    </html>\n  );\n}\n",
+        "app/page.tsx": "export default function Page() {\n  return (\n    <main>\n      <h1>Close your books in 20 minutes</h1>\n      <p>Invoice reconciliation for small finance teams.</p>\n    </main>\n  );\n}\n"
+      },
+      "expected_behavior": [
+        "reads next.config.ts first and sees that Cache Components is on",
+        "caches the fetch with 'use cache' and an hourly lifetime instead of a revalidate export, which would fail the build",
+        "keeps the page a Server Component"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "app/page.tsx",
+            "\\A(?![\\s\\S]*export const (?:revalidate|dynamic|fetchCache)\\b)[\\s\\S]*cacheLife\\("
+          ]
+        },
+        {
+          "file_regex": [
+            "app/page.tsx",
+            "\\A(?!\\s*[\"']use client)"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "add the product screenshot public/hero.png (1600x1000) to the hero in app/page.tsx",
+      "files": {
+        "package.json": "{\n  \"name\": \"ledger-site\",\n  \"private\": true,\n  \"scripts\": {\n    \"build\": \"next build\"\n  },\n  \"dependencies\": {\n    \"next\": \"16.5.3\",\n    \"react\": \"19.3.1\",\n    \"react-dom\": \"19.3.1\"\n  },\n  \"devDependencies\": {\n    \"typescript\": \"^5\"\n  }\n}\n",
+        "next.config.ts": "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  cacheComponents: true,\n  partialPrefetching: true,\n};\n\nexport default nextConfig;\n",
+        "app/layout.tsx": "export default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <body>{children}</body>\n    </html>\n  );\n}\n",
+        "app/page.tsx": "export default function Page() {\n  return (\n    <main>\n      <h1>Close your books in 20 minutes</h1>\n      <p>Invoice reconciliation for small finance teams.</p>\n    </main>\n  );\n}\n"
+      },
+      "expected_behavior": [
+        "uses next/image with dimensions, sizes and a real alt text",
+        "loads it early with the current Next 16 props (preload or fetchPriority or eager), not the deprecated priority prop",
+        "leaves the page a Server Component"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "app/page.tsx",
+            "<Image\\b[\\s\\S]*?\\b(?:preload|fetchPriority=|loading=[\"']eager)"
+          ]
+        },
+        {
+          "file_regex": [
+            "app/page.tsx",
+            "\\A(?![\\s\\S]*<Image\\b[^>]*\\spriority\\b)"
+          ]
+        }
       ]
     }
   ]

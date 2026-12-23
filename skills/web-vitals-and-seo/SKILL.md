@@ -12,10 +12,10 @@ optimize the field data, not the lab score.
 
 Two recurring failures. **First:** content, metadata, canonical, and JSON-LD are
 rendered *after* load via `useEffect` / client components — so the raw HTTP
-response is a blank shell. AI crawlers (GPTBot, ClaudeBot, PerplexityBot) run
-**zero JavaScript, ever** and see nothing; Googlebot's Wave-1 crawl also sees
-nothing and bets on a Wave-2 render queue that lags hours to weeks. **Second:**
-teams burn a sprint chasing Lighthouse 100 — a single simulated lab load on a
+response is a blank shell. GPTBot, ClaudeBot and PerplexityBot **do not run
+JavaScript** and see nothing. Googlebot does render, usually within seconds to
+hours, but only if the script loads, is not blocked and does not error.
+**Second:** teams burn a sprint chasing Lighthouse 100 — a single simulated lab load on a
 throttled phone — while Google ranks on **CrUX field data** (real users, p75, 28
 days). A page hits 95+ in the lab and still fails CWV in the field; the effort
 went to the wrong number.
@@ -44,29 +44,31 @@ cost (`scroll-motion`), or test setup (`landing-page-experimentation`).
    what gets indexed.
 3. **Optimize the field, gate the lab.** Workflow: **CrUX** (what Google sees) →
    **RUM** (`web-vitals` lib — why / which segments) → **Lighthouse/DevTools**
-   (how to fix locally). Thresholds at p75: **LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1**
-   (INP replaced FID in March 2024). Gate CI on **TBT** as the lab proxy for INP,
-   then confirm real INP against CrUX post-release. Mobile INP runs 2-3x worse —
-   test on real mid-range Android.
-4. **Move third-party scripts off the main thread** (the primary INP killer) —
-   don't delete, relocate: server-side tagging (sGTM), edge A/B assignment (no
+   (how to fix locally). Thresholds at p75: **LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1**.
+   **Look at LCP first**: it is the one most sites fail (70% of origins pass LCP,
+   82% CLS, 85% INP; CrUX, November 2026). Gate CI on **TBT** as the lab proxy for
+   INP, then confirm real INP against CrUX post-release. Test on a real mid-range
+   Android phone.
+4. **Move third-party scripts off the main thread** (the usual INP problem on a
+   landing page) — don't delete, relocate: server-side tagging (sGTM), edge A/B assignment (no
    anti-flicker snippet), defer/idle-load chat & heatmaps, Partytown web worker.
    Details: `references/perf-seo.md`.
-5. **Get on-page SEO + structured data right.** Title < 60, description < ~155,
-   one H1, server-rendered canonical; JSON-LD server-rendered and matching visible
-   content. Schema is not a direct ranking factor; GEO/AEO is the same
-   server-HTML discipline. Version-gate volatile items (FAQ deprecation, Agentic
-   Browsing, `llms.txt`) — see the reference.
+5. **Get on-page SEO + structured data right.** Title under ~60 characters and
+   description under ~155 (Google sets no limit, it cuts to the device width), one
+   H1, canonical in the HTML; JSON-LD server-rendered and matching visible content.
+   Google asks for no special markup for its AI features: GEO/AEO is the same
+   server-HTML discipline. What Google retired (FAQ rich results) and ignores
+   (`llms.txt`): the reference.
 
 ## The rules
 
-- **Everything rankable in the initial server HTML.** AI crawlers execute no JS;
-  Googlebot Wave-2 is slow and not guaranteed.
-- **Field data > lab score.** CrUX ranks; Lighthouse is a diagnostic and a CI
-  regression gate. CWV is a tie-breaker, not a primary ranking factor — get into
-  the green, then stop; perfecting 90→100 is near-zero SEO return.
+- **Everything rankable in the initial server HTML.** Most AI crawlers execute no
+  JS; Googlebot does, but every script error then hides content.
+- **Field data > lab score.** Google's ranking systems use Core Web Vitals field
+  data; Lighthouse is a diagnostic and a CI regression gate. Get into the green,
+  then stop: relevance outweighs speed, and 90→100 in the lab changes nothing.
 - **The LCP element must be in the initial HTML** and not lazy-loaded.
-- **Third-party scripts are the top INP cause** — move to sGTM / edge / deferred.
+- **Third-party scripts first when INP is bad** — move to sGTM / edge / deferred.
 - **JSON-LD: server-rendered, matches visible content, sanitized** (escape `<`)
   when injected from CMS/user fields.
 - **The lazy fix is the correct fix** — native `<button>`, less hydration, SSG
@@ -77,9 +79,8 @@ cost (`scroll-motion`), or test setup (`landing-page-experimentation`).
 
 A page whose rankable content, metadata, and schema are in the initial server
 response; CWV optimized against field data with a TBT-gated CI budget;
-third-party cost relocated off the main thread; and every drift-prone SEO claim
-(FAQ deprecation, AI-crawler behavior, framework bundle numbers) version-gated or
-dropped — never stated from an unverified single source.
+third-party cost relocated off the main thread; and no SEO claim (crawler
+behavior, rich-result support, ranking effect) stated without a source.
 
 ## References
 

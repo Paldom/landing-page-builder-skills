@@ -27,7 +27,7 @@
         "reaches for native CSS animation-timeline (view()) as the default for a decorative reveal, not a JS library",
         "animates only transform/opacity (never width/height/top/box-shadow)",
         "includes animation-fill-mode: both to prevent the reveal snapping back / flickering",
-        "adds an @supports fallback (Firefox lacks animation-timeline) and honors prefers-reduced-motion"
+        "adds an @supports fallback for browsers without animation-timeline and honors prefers-reduced-motion"
       ]
     },
     {
@@ -52,9 +52,48 @@
       "type": "quality",
       "prompt": "add smooth scrolling with Lenis on top of my CSS scroll animations",
       "expected_behavior": [
-        "warns that Lenis breaks position: sticky, IntersectionObserver thresholds, and CSS scroll-driven animations unless run in native mode (ReactLenis root)",
+        "says what Lenis does and does not affect: sticky and native scroll keep working, scroll-snap and anchor links need attention, reduced motion is honoured",
         "recommends native mode, or dropping Lenis entirely if only CSS reveals are needed",
         "keeps prefers-reduced-motion honored"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "make the feature cards fade in as you scroll",
+      "files": {
+        "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Ledger</title>\n<link rel=\"stylesheet\" href=\"styles.css\">\n</head>\n<body>\n<main>\n<h1>Close your books in 20 minutes</h1>\n<section class=\"cards\">\n<article class=\"card\"><h2>Match</h2><p>Bank lines find their invoice.</p></article>\n<article class=\"card\"><h2>Flag</h2><p>Odd amounts wait for you.</p></article>\n<article class=\"card\"><h2>Export</h2><p>One file for the accountant.</p></article>\n</section>\n</main>\n</body>\n</html>\n",
+        "styles.css": ".cards { display: grid; gap: 24px; }\n.card { padding: 24px; border: 1px solid #ddd; }\n"
+      },
+      "expected_behavior": [
+        "uses a native CSS view() timeline, no JavaScript",
+        "declares animation-timeline after the animation shorthand, which would reset it",
+        "keeps the cards visible without support and under reduced motion"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "styles.css",
+            "animation-timeline:\\s*(?:view\\(|--)(?![^}]*\\banimation:)"
+          ]
+        },
+        {
+          "file_regex": [
+            "styles.css",
+            "@supports[^{]*animation-timeline"
+          ]
+        },
+        {
+          "file_regex": [
+            "styles.css",
+            "@media[^{]*prefers-reduced-motion"
+          ]
+        },
+        {
+          "file_regex": [
+            "index.html",
+            "\\A(?![\\s\\S]*IntersectionObserver)"
+          ]
+        }
       ]
     }
   ]

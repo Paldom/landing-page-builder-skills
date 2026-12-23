@@ -1,7 +1,7 @@
 {
   "name": "landing-page-builder-skills",
-  "description": "Agent Skills for building high-converting, modern, performant landing pages: design tokens, conversion copywriting, marketing UX, layout patterns, Next.js/React + shadcn implementation, scroll motion, and performance/SEO/accessibility.",
-  "version": "0.2.0",
+  "description": "Ten Agent Skills for landing pages: art direction, section structure, customer-sourced copy, design tokens, a UX lint hook, Next.js and shadcn/ui code, scroll motion, Core Web Vitals and SEO, WCAG 2.2 AA accessibility, and A/B testing.",
+  "version": "0.3.0",
   "author": {
     "name": "Paldom",
     "url": "https://github.com/Paldom"

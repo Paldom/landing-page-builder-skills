@@ -56,6 +56,40 @@
         "explains that unresolvable or unpaired values are skipped silently by design to avoid false positives",
         "suggests pairing tokens as --x / --x-foreground if the pair should be checked"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "run the ux lint over app/ and fix what blocks",
+      "files": {
+        "app/globals.css": "@import \"tailwindcss\";\n\n:root {\n  --background: oklch(1 0 0);\n  --foreground: oklch(0.145 0 0);\n  --primary: oklch(0.205 0 0);\n  --primary-foreground: oklch(0.985 0 0);\n  --muted: oklch(0.97 0 0);\n  --muted-foreground: oklch(0.556 0 0);\n}\n",
+        "app/signup.tsx": "export function Signup({ onReady }: { onReady: () => void }) {\n  return (\n    <section>\n      <img onLoad={() => onReady()} src=\"/team.jpg\" alt=\"The support team at work\" />\n      <p className=\"text-muted-foreground\">No card needed.</p>\n      <button className=\"rounded-md bg-primary px-4 py-2 text-primary-foreground focus:outline-none\">Start my trial</button>\n    </section>\n  );\n}\n"
+      },
+      "expected_behavior": [
+        "runs the bundled script on app/ and works from its findings",
+        "darkens --muted-foreground until the pair reaches 4.5:1 (it is 4.34:1)",
+        "gives the button a visible focus style",
+        "does not silence a critical finding with an ignore comment"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "app/globals.css",
+            "(?i)--muted-foreground:\\s*(?:oklch\\((?:0?\\.(?:[0-4]\\d*|5[0-3]\\d*|54[0-5]?|5)|(?:[0-4]?\\d|5[0-4])(?:\\.\\d+)?%)\\s|#(?:[0-6][0-9a-f]){3}\\b)"
+          ]
+        },
+        {
+          "file_regex": [
+            "app/signup.tsx",
+            "focus(?:-visible)?:(?:ring|outline-(?!none|hidden)|border)"
+          ]
+        },
+        {
+          "file_regex": [
+            "app/globals.css",
+            "\\A(?![\\s\\S]*ux-guardrails-ignore)"
+          ]
+        }
+      ]
     }
   ]
 }

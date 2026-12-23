@@ -12,9 +12,10 @@ part.
 ## Palette budget
 
 - **≤4 roles:** two neutrals + one ink + one accent.
-- **Background:** warm off-white `#fafaf9` — never pure `#fff` (reads clinical).
+- **Background:** warm off-white `#fafaf9` rather than pure `#fff` (reads clinical).
+  A committed strict-minimal direction may use `#fff`.
 - **Ink:** near-black `#1c1917` — never pure `#000` (needlessly harsh). Muted ink
-  `#57534e` for secondary text (holds ~7.4:1 on the off-white).
+  `#57534e` for secondary text (holds 7.3:1 on the off-white).
 - **Accent:** reserved for links + the primary CTA only, appearing ~3-4x per
   page. If it shows up ten times it stops meaning "act here".
 - Prefer **opacity tiers** (100 / 65 / 40 / 10%) of ink/accent over inventing new
@@ -27,7 +28,8 @@ part.
 
 - **1-2 typefaces, 2-3 weights.** Pattern: a neutral/geometric sans for body + one
   expressive serif or display face for headlines that carry the hierarchy.
-- **Body floor 16px** — below it, iOS zooms on input focus.
+- **Body floor 16px**, inputs too — below it, iOS Safari zooms in when an input
+  gets focus. Fix the font size; never disable zoom.
 - Line-height ~1.5-1.6 body, ~1.2 headings; measure ~65ch; 1.25 "major-third"
   modular scale; hero display 72-96px is now normal ("type-as-hero" replaces
   decorative imagery).

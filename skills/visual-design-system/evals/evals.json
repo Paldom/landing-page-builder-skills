@@ -56,6 +56,45 @@
         "explains the agent also needs roles, prose judgment, and a Don'ts list, not only hex values",
         "notes a pure token dump still produces technically-correct but off-brand output"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "write a DESIGN.md for our landing page from brand.md",
+      "files": {
+        "brand.md": "# Fieldnote brand\n\n- Ink #16302b, paper #fbfaf6, line #d9d6cb. The one accent is clay #a8401f, for links and the main button only.\n- Headlines: Source Serif 4, 600. Text: Public Sans, 400 and 600, 17px.\n- Corners 4px. Lots of air between sections.\n- We hated the last draft: purple gradient, a sparkle icon, three identical cards.\n"
+      },
+      "expected_behavior": [
+        "writes machine-readable tokens plus prose, with components pointing at tokens by name",
+        "keeps the section order of the DESIGN.md format",
+        "turns the rejected draft into concrete Don'ts",
+        "does not add colors or fonts the brand did not name"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "DESIGN.md",
+            "(?i)^colors:\\s*$[\\s\\S]*#a8401f"
+          ]
+        },
+        {
+          "file_regex": [
+            "DESIGN.md",
+            "\\{colors\\.[\\w.-]+\\}"
+          ]
+        },
+        {
+          "file_regex": [
+            "DESIGN.md",
+            "^## Overview[\\s\\S]*^## Colors[\\s\\S]*^## Typography[\\s\\S]*^## Do['’]s and Don['’]ts"
+          ]
+        },
+        {
+          "file_regex": [
+            "DESIGN.md",
+            "(?i)gradient"
+          ]
+        }
+      ]
     }
   ]
 }

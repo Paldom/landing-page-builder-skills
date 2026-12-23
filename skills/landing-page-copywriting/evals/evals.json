@@ -57,6 +57,39 @@
         "offers a lightweight VoC-gathering step (mine reviews, support tickets, sales-call notes) before or alongside drafting",
         "refuses to fabricate claims, metrics, or testimonials to fill the gap"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "write the hero from brief.md into hero.md",
+      "files": {
+        "brief.md": "# Tally\n\nMatches supplier invoices with bank lines. For bookkeepers in small firms. Visitors come from search ads and have never heard of us. 14-day trial, no card. Reviews of the tools they use today are in reviews.txt.\n\nSales says the button should be \"Book a demo\".\n",
+        "reviews.txt": "3 stars - It works but month end still eats three days. I sit there ticking lines with a ruler.\n2 stars - Three days every month, and then one supplier changes their reference and I start again.\n3 stars - Good export. Matching is still by hand, line by line.\n3 stars - I lose three days a month to ticking.\n"
+      },
+      "expected_behavior": [
+        "builds the headline from the most frequent complaint in the reviews, in the customers' words",
+        "writes one primary button that suits visitors who do not know the product, and says why not a demo",
+        "invents no numbers, customers or quotes"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "hero.md",
+            "(?i)\\b(?:three|3) days\\b|\\bticking\\b"
+          ]
+        },
+        {
+          "file_regex": [
+            "hero.md",
+            "(?i)\\A(?![\\s\\S]*\\b(?:seamless|unlock|elevate|supercharge|empower|leverage|revolutioni[sz]e|game.changer|cutting.edge|robust)\\w*)"
+          ]
+        },
+        {
+          "file_regex": [
+            "hero.md",
+            "(?im)\\A(?![\\s\\S]*^[^\\n]*\\b(?:cta|button)\\b[^\\n]{0,40}\\b(?:book|request|schedule)\\b[^\\n]{0,12}demo)"
+          ]
+        }
+      ]
     }
   ]
 }

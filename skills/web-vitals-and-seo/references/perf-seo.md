@@ -15,9 +15,15 @@ substrate that search, AI answer engines, and assistive tech all read.
 - **LCP element discoverable in initial HTML** — never client-rendered, never
   lazy-loaded.
 - **Thresholds at p75:** LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1. **INP replaced FID,
-  March 2024** — it measures the worst interaction across the session, which is
-  why it's hardest to pass. Mobile INP is 2-3x worse (weaker CPUs run the same
-  hydration far slower); test on real mid-range Android.
+  March 2024** — it reports the slowest interaction of a visit (one in 50 is
+  ignored as an outlier). **LCP is the metric most sites fail:** in the November
+  2026 CrUX data 70.1% of origins had good LCP, 82.0% good CLS, 85.2% good INP and
+  57.5% passed all three. Weak CPUs run the same hydration far slower, so test on
+  a real mid-range Android phone.
+- **LCP order of work:** image in the HTML, not lazy, `fetchpriority="high"`, right
+  size, then server response time, then render-blocking CSS and fonts. An element
+  that starts at `opacity: 0` does not count until it is visible, so do not fade
+  the hero in.
 - **Workflow: field is truth, lab is diagnostic.** CrUX (Search Console / PSI
   field) = what Google sees → RUM (`web-vitals`) = why/which segments →
   Lighthouse/DevTools = how to fix. Gate CI on **TBT** (the lab proxy for INP — a
@@ -28,68 +34,93 @@ substrate that search, AI answer engines, and assistive tech all read.
 
 ## Third-party scripts
 
-The primary INP killer — main-thread work no clean app code offsets. **Move,
-don't delete:**
+The usual INP problem on a landing page — main-thread work no clean app code
+offsets. **Move, don't delete:**
 
 - **Server-side tagging (sGTM / Cloudflare Zaraz):** move Meta CAPI, GA4, Ads
   pixels into a server container — removes the JS from the browser and preserves
   attribution under ITP.
 - **Edge A/B testing:** choose the variant at the CDN edge (Cloudflare Workers,
-  Vercel/Next Middleware) so the correct HTML ships first — eliminates the
-  client-side **anti-flicker snippet** that hides the body and inflates LCP/CLS.
+  Next.js `proxy.ts`, called `middleware.ts` before Next 16) so the correct HTML
+  ships first — eliminates the client-side **anti-flicker snippet** that hides the
+  body and inflates LCP/CLS.
   (Test *design* is `landing-page-experimentation`.)
 - **Defer / idle-load** chat and heatmaps via `requestIdleCallback` or post-`load`
   — never synchronous in `<head>`. Trade-off: deferring risks attribution loss if
   users bounce first.
-- **Partytown:** relocates scripts to a web worker; effective for analytics,
+- **Partytown** (`@qwik.dev/partytown`; the old `@builder.io` package is
+  deprecated): relocates scripts to a web worker; effective for analytics,
   **breaks on scripts needing synchronous DOM access**.
 
 ## On-page SEO & structured data
 
-- Title < 60 chars (keyword near front); description < ~155; one H1 + semantic
-  heading hierarchy; **server-rendered canonical** (a JS-injected canonical can be
-  missed on Wave 1).
+- Title under ~60 characters (keyword near front) and description under ~155:
+  Google sets no limit, it truncates to the device width. One H1 + semantic
+  heading hierarchy. **Canonical in the HTML**: Google can pick up a JS-injected
+  one, but only after rendering, and a JS value that differs from the HTML one is
+  a conflict.
 - **JSON-LD server-rendered and matching visible content exactly** — schema for
   content not on the page is a guideline violation, and JS-injected schema is
-  invisible to AI crawlers. Common landing-page types: `Organization`, `Product`,
-  `Service`, `LocalBusiness`, `BreadcrumbList`. Escape any CMS/user-provided
-  values before embedding JSON-LD via `dangerouslySetInnerHTML` (XSS risk).
-- **[VERSION-GATE] FAQ rich results stopped appearing May 7, 2026** (Search Console
-  filters removed ~June 2026, API ~Aug 2026). The SERP dropdown is gone, but
-  `FAQPage` JSON-LD is still valid and parsed by Google and LLMs for entity
-  understanding — keeping it is fine, no need to rip it out. Verify against
-  Google's current docs.
-- **Schema is NOT a direct ranking factor** (Google/Mueller, repeatedly); its
-  value is entity disambiguation and AI-citation legibility.
+  invisible to AI crawlers. Types with a Google result feature that fit a landing
+  page: `Organization`, `Product`, `SoftwareApplication`, `LocalBusiness`,
+  `BreadcrumbList`, `VideoObject`. `Service` is valid schema.org but earns no
+  result feature.
+- **Escape `<` in JSON-LD.** `JSON.stringify` does not, so a review or CMS field
+  containing `</script>` closes the tag and runs (XSS):
+
+  ```tsx
+  <script
+    type="application/ld+json"
+    dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+  />
+  ```
+
+- **FAQ rich results stopped on May 7, 2026**, and Google removed their
+  documentation in June. (HowTo went earlier.) `FAQPage` JSON-LD is still valid
+  schema.org and harmless, so there is no need to rip it out — and no reason to add it for
+  Google. Check Google's structured-data gallery before promising any rich result.
+- **Structured data is not required for ranking or for Google's AI features**, says
+  Google; its use is eligibility for rich results.
 
 ## AI crawlers & GEO
 
-- GPTBot / ClaudeBot / PerplexityBot run **no JavaScript** — GEO/AEO is not a
-  separate implementation, it's the same server-HTML discipline with zero
-  tolerance for JS-dependent content. One contested finding: visible semantic HTML
-  may matter more to LLMs than deep JSON-LD blocks.
-- **[VERSION-GATE / stay skeptical]** `llms.txt` (reported unreliable / unused by
-  Google), WebMCP, and a Lighthouse "Agentic Browsing" category are emerging —
-  treat as directional and verify before relying on them.
+- GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Meta and ByteDance crawlers
+  fetch JavaScript but **do not execute it** (Vercel/MERJ log study, December
+  2024). Google's Gemini uses Googlebot's renderer and Applebot renders too. So
+  GEO/AEO is not a separate implementation, it is the same server-HTML discipline.
+- **Googlebot renders almost everything, and usually fast.** Google says a page
+  waits "a few seconds, but it can take longer"; Vercel and MERJ measured a median of
+  10 seconds on nextjs.org, about 3 hours at p90 and 18 hours at p99. The risk of
+  client-rendered copy is script errors, blocked files and the other crawlers, not
+  weeks of delay.
+- **Googlebot reads the first 2 MB** of an HTML file. Inlined images and data blobs
+  can push copy past that.
+- **`llms.txt`: Google Search ignores it**, in both directions, and says so. Create
+  one only for a tool you know reads it. Lighthouse has an experimental "Agentic
+  Browsing" category that checks for it and for WebMCP; it has no 0-100 score and
+  is not a ranking signal.
 
 ## Fact ledger
 
-- **STABLE:** content/metadata/schema in initial server HTML; AI crawlers run no
-  JS; CWV thresholds LCP≤2.5s/INP≤200ms/CLS≤0.1 at p75; INP replaced FID (Mar
-  2024); field (CrUX) > lab (Lighthouse); CWV is a tie-breaker; third-party scripts
-  are the top INP cause; move to sGTM/edge/defer.
-- **DRIFT-PRONE (version-gate + link a verify URL):** FAQ deprecation dates;
-  Lighthouse "Agentic Browsing"; `llms.txt`/WebMCP; Astro-vs-Next bundle numbers;
-  Googlebot 2MB truncation; EAA/ADA dates (see `landing-page-accessibility`).
-- **UNVERIFIABLE-STAT (discard or heavily caveat):** "66% Astro vs 30% Next CrUX
-  pass"; "70% smaller bundles"; all conversion/revenue-lift %; the "~300ms
-  AI-crawler timeout" (single-source — discard).
+- **STABLE:** content/metadata/schema in initial server HTML; CWV thresholds
+  LCP≤2.5s/INP≤200ms/CLS≤0.1 at p75; field (CrUX) > lab (Lighthouse); LCP is the
+  metric most sites fail; move third-party scripts to sGTM/edge/defer.
+- **DRIFT-PRONE (checked December 2026, link a verify URL):** which rich results
+  exist; which AI crawlers render; the 2 MB limit; Lighthouse "Agentic Browsing"
+  and WebMCP; CrUX plans to count soft navigations from May 2027; EAA/ADA dates
+  (see `landing-page-accessibility`).
+- **Do not quote** framework pass-rate comparisons or a revenue lift per 100 ms:
+  they come from single sites or have no traceable source.
 
 ## Sources
 
 - web.dev — INP: https://web.dev/articles/inp · Core Web Vitals: https://web.dev/articles/vitals
 - Google Search Central — Core Web Vitals: https://developers.google.com/search/docs/appearance/core-web-vitals
-- Google Search Central — structured data intro: https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data
+- CrUX release notes (monthly pass rates): https://developer.chrome.com/docs/crux/release-notes
+- Google Search Central — structured data gallery: https://developers.google.com/search/docs/appearance/structured-data/search-gallery · changelog (FAQ removal): https://developers.google.com/search/updates
+- Google Search Central — JavaScript SEO: https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics · AI features and `llms.txt`: https://developers.google.com/search/docs/fundamentals/ai-optimization-guide · Googlebot limits: https://developers.google.com/search/docs/crawling-indexing/googlebot
+- Vercel/MERJ — AI crawlers: https://vercel.com/blog/the-rise-of-the-ai-crawler · Google rendering delay: https://vercel.com/blog/how-google-handles-javascript-throughout-the-indexing-process
+- Next.js — JSON-LD escaping: https://nextjs.org/docs/app/guides/json-ld
 - Vercel — how Core Web Vitals affect SEO: https://vercel.com/blog/how-core-web-vitals-affect-seo
 - DebugBear — lab vs field data: https://www.debugbear.com/blog/lighthouse-lab-data-not-matching-field-data
 - Philip Walton — performant A/B testing at the edge: https://philipwalton.com/articles/performant-a-b-testing-with-cloudflare-workers/

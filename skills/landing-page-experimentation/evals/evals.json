@@ -36,7 +36,7 @@
       "expected_behavior": [
         "says no: flags the ~300-conversions-per-variant floor and a >=2-week multi-cycle minimum",
         "warns against peeking / early-stopping and recommends running an A/A test first to validate tooling",
-        "notes only ~13% of tests reach a significant winner (directional) and frames the low-traffic reality"
+        "notes that most tests do not win (published success rates run from 8% to 33%) and frames the low-traffic reality"
       ]
     },
     {
@@ -55,6 +55,44 @@
         "flags that this traffic cannot reach significance in a reasonable window",
         "recommends qualitative methods (heatmaps, session replay, user testing, before/after) instead of an underpowered test",
         "explains that piling on tests at low traffic just produces false winners faster"
+      ]
+    },
+    {
+      "type": "quality",
+      "prompt": "A/B test the headline in app/page.tsx against \"Reconcile 400 invoices before lunch\"",
+      "files": {
+        "package.json": "{\n  \"name\": \"ledger-site\",\n  \"private\": true,\n  \"scripts\": {\n    \"build\": \"next build\"\n  },\n  \"dependencies\": {\n    \"next\": \"16.5.3\",\n    \"react\": \"19.3.1\",\n    \"react-dom\": \"19.3.1\"\n  },\n  \"devDependencies\": {\n    \"typescript\": \"^5\"\n  }\n}\n",
+        "next.config.ts": "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  cacheComponents: true,\n  partialPrefetching: true,\n};\n\nexport default nextConfig;\n",
+        "app/layout.tsx": "export default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <body>{children}</body>\n    </html>\n  );\n}\n",
+        "app/page.tsx": "export default function Page() {\n  return (\n    <main>\n      <h1>Close your books in 20 minutes</h1>\n      <p>Invoice reconciliation for small finance teams.</p>\n    </main>\n  );\n}\n"
+      },
+      "expected_behavior": [
+        "assigns the variant on the server in proxy.ts, the Next 16 name for middleware.ts, and rewrites to a prerendered variant",
+        "keeps the visitor on one variant with a cookie and logs the exposure on the server",
+        "says how many visitors or conversions the test needs before anyone reads it"
+      ],
+      "checks": [
+        {
+          "file_exists": "proxy.ts"
+        },
+        {
+          "file_regex": [
+            "proxy.ts",
+            "NextResponse\\.rewrite\\("
+          ]
+        },
+        {
+          "file_regex": [
+            "proxy.ts",
+            "cookies\\.set\\("
+          ]
+        },
+        {
+          "file_regex": [
+            "app/page.tsx",
+            "\\A(?!\\s*[\"']use client)"
+          ]
+        }
       ]
     }
   ]

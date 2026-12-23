@@ -13,11 +13,10 @@ bundle stays small and the copy stays server-rendered.
 The single most-documented Next.js failure: putting `"use client"` too high — at
 a `layout.tsx` or page shell. Because the directive is a *module boundary*,
 everything imported below it (and everything those imports pull in) gets bundled
-for the browser — community reports describe 200-400KB+ of dead client JS. Worse
-for a landing page: a client-boundary layout strips server-rendered copy and
-blocks `metadata`/`generateMetadata` (mutually exclusive with `"use client"` in
-one file), so the initial HTML ships with a blank/late `<head>` and unindexed
-content — the whole SEO point of Next.js, gone.
+for the browser. Worse for a landing page: a file marked `"use client"` cannot
+export `metadata`/`generateMetadata` (the build fails), so title and description
+get dropped or set from an effect, and copy that waits for an effect or a client
+fetch is missing from the initial HTML — the whole SEO point of Next.js, gone.
 
 ## When to use / when NOT to use
 
@@ -41,49 +40,56 @@ needs), Core Web Vitals / SEO strategy (`web-vitals-and-seo`), or WCAG
 2. **Keep server subtrees server-rendered inside client parents.** Pass Server
    Components as `children` to a Client Component and they stay on the server — the
    escape hatch for heavy/server-only logic. Use `next/dynamic` for heavy
-   client-only libs (charts, the `motion` API); `optimizePackageImports` for
-   many-export packages.
-3. **Choose rendering: SSG/ISR by default** for marketing; SSR only for
-   genuinely personalized content; PPR / `use cache` (Next 16) for mixed
-   static+dynamic. **Stream content, never stream metadata** — an async
-   `generateMetadata` that resolves late injects the `<head>` after the initial
-   HTML (an SEO bug). Keep metadata synchronous/fast.
-4. **Set up shadcn/Tailwind correctly.** shadcn is *open code* (`npx shadcn add`
+   client-only libs (charts, the `motion` API).
+3. **Choose rendering: prerendered by default** for marketing; request-time only
+   for genuinely personalized content. **Read `next.config` first**: with
+   `cacheComponents: true` (what `create-next-app` 16 writes) refresh data with
+   `'use cache'` + `cacheLife('hours')`, and `export const revalidate` or
+   `dynamic` fails the build; without it, `revalidate` is still the ISR switch.
+   **Never stream metadata**: prefer a static `metadata` export; if
+   `generateMetadata` must fetch, cache it, or the tags land in `<body>` after
+   the first HTML.
+4. **Set up shadcn/Tailwind correctly.** shadcn is *open code* (`npx shadcn@latest add`
    vendors source into your repo — you own it, upstream sync is manual). The July
    2026 Base UI default, Tailwind v4 `@theme inline`, and the layering model are
    version-dependent — see `references/nextjs-implementation.md` and verify against
    the changelog.
-5. **Wire images and fonts for zero CLS.** `next/image` with `priority` on the LCP
-   hero and `sizes` set; `next/font` self-hosts and generates fallback metrics.
-   Details in the reference.
-6. **Patch the critical CVE.** Verify the app is on a Next.js/React version fixed
-   for **CVE-2025-55182 ("React2Shell")** — see the reference and the official
-   advisory.
+5. **Wire images and fonts for zero CLS.** `next/image` with `preload` and
+   `fetchPriority="high"` on the LCP hero (`priority` is deprecated since Next 16;
+   use it only on 15 and older) and `sizes` set; `next/font` self-hosts and
+   generates fallback metrics. Details in the reference.
+6. **Patch before you ship.** React2Shell (CVE-2025-55182) was the first of several
+   critical RCEs; the releases that fixed it are themselves vulnerable now. Do not
+   pin a version from memory or from an old advisory: run `npm view next dist-tags`,
+   move to the newest release of a supported major, rebuild and redeploy. A clean
+   `npm audit` is not proof, it can lag the vendor's advisories by a week or more.
+   Floor and history: the reference.
 
 ## The rules
 
-- **`"use client"` is contagious up the import tree** — it bundles the whole
-  subtree, not just the leaf.
+- **`"use client"` is contagious down the import tree** — every module the file
+  imports ships to the browser too.
 - **`"use client"` and `metadata`/`generateMetadata` cannot coexist** in one file.
 - **Children-as-props keeps subtrees server-rendered** even inside a client parent.
-- **SSG/ISR is the marketing default;** server-only libs (markdown, formatting)
+- **Prerendering is the marketing default;** server-only libs (markdown, formatting)
   ship zero bytes when kept in Server Components.
 - **Stream content, not metadata.**
 - **shadcn output needs de-defaulting** — v0/Cursor emit stock "grayscale PDF"
   shadcn; theme the tokens (the aesthetic choices are `visual-design-system`).
-- **Vercel coupling is real** — PPR/edge features are Vercel-tuned; note portability
-  cost. For a zero-interactivity page, Astro's islands (~0-15 KB) beat Next's
-  baseline — point there when the page won't grow into an app.
+- **Self-hosting works, CDN speed is extra** — one `next start` process runs every
+  feature, but serving the static shell from a CDN edge needs platform support.
+  For a page with no interactivity, Astro ships no framework JS by default — point
+  there when the page won't grow into an app.
 
 ## Output
 
-A Next.js App Router landing page with client boundaries at the leaves, metadata
-server-rendered and synchronous, `next/image`/`next/font` wired for zero CLS,
-shadcn/Tailwind set up with themed tokens, SSG/ISR rendering, and version-gated
-claims (Base UI, Tailwind v4, PPR, the CVE) checked against current docs.
+A Next.js App Router landing page with client boundaries at the leaves, metadata in
+the prerendered `<head>`, `next/image`/`next/font` wired for zero CLS,
+shadcn/Tailwind set up with themed tokens, a passing `next build` that lists the
+page as static (`○`), and `next` on the newest release of a supported major.
 
 ## References
 
 - `references/nextjs-implementation.md` - RSC boundary patterns, shadcn open-code
-  + Base UI switch + Tailwind v4 gotchas, image/font specifics, PPR/rendering,
-  CVE-2025-55182 details with fixed versions, and the fact ledger.
+  + Base UI switch + Tailwind v4 gotchas, image/font specifics, rendering with and
+  without Cache Components, the security floor, and the fact ledger.

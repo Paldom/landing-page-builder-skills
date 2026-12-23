@@ -1,9 +1,8 @@
 # Conversion Copywriting Playbook
 
-Distilled, verified reference for `landing-page-copywriting`. All specific
-percentage lifts in the source research trace to single case studies or vendor
-blogs — treat every number as **directional illustration, never a promised
-outcome or a planning input.**
+Reference for `landing-page-copywriting`. Conversion lifts quoted for copy
+techniques trace to single case studies or vendor blogs — **never promise one, and
+never put one on the page.**
 
 **Contents:** [VoC mining](#voice-of-customer-mining) ·
 [Framework table](#copy-frameworks) · [Awareness stages](#awareness-stages) ·
@@ -15,8 +14,8 @@ outcome or a planning input.**
 The highest-leverage input. Copy invented without it converts worse and reads as
 AI slop. Process:
 
-1. Gather 50-100 verbatim quotes: 3-star reviews (G2, Amazon, App Store — 3-star
-   is the sweet spot: engaged but honest), support tickets, sales-call
+1. Gather 50-100 verbatim quotes: 2- and 3-star reviews (G2, Amazon, App Store —
+   engaged but honest, and they name the real objection), support tickets, sales-call
    transcripts, win/loss notes, and community threads (Reddit, forums).
 2. Bucket each quote: **pain / desire / objection / proof language / emotional
    language.**
@@ -90,6 +89,9 @@ Cut on sight — these are the recognizable "AI wrote it" signals:
 - **Substance tells:** claims with no number, proof with no name, urgency with no
   real deadline, "the [adjective] [category] for [audience]" headline template.
 
+This list covers sales copy. For a full pass over any prose, the `noslop`
+collection (`npx skills add Paldom/noslop`) goes deeper.
+
 ## Self-QA filter
 
 Run every drafted line through three questions; cut what fails any:
@@ -114,10 +116,11 @@ Do not import B2C urgency/scarcity tactics into risk-averse B2B copy.
 
 Primary and load-bearing references (verify before quoting any statistic):
 
-- Nielsen Norman Group — scanning behavior & CTA clarity: https://www.nngroup.com/articles/how-users-read-on-the-web/
+- Nielsen Norman Group — how people scan: https://www.nngroup.com/articles/how-users-read-on-the-web/
 - Voice-of-customer copywriting process: https://b2bmention.com/blog/voice-of-customer-copywriting/
 - Wynter — B2B messaging & VoC research: https://wynter.com/post/how-to-write-landing-pages-that-convert
 - AI writing tells ("grammatical symmetry"): https://www.oliviacal.com/post/ai-writing-tells
-- Copywriting frameworks overview (stats directional): https://www.gogochimp.com/blog/copywriting-frameworks
+- Reading level and conversion (41,000+ pages; correlation, finance is the exception): https://unbounce.com/conversion-benchmark-report/
+- Copywriting frameworks overview (its lift figures are one agency's own): https://www.gogochimp.com/blog/copywriting-frameworks
 - Unbounce — conversion copywriting guide: https://unbounce.com/copywriting/conversion-copywriting/
-- 9-block B2B sequence / "reconciliation cost": https://witscode.com/blogs/high-converting-landing-page
+- 9-block B2B sequence: https://witscode.com/blogs/high-converting-landing-page
