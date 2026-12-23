@@ -95,6 +95,8 @@
           ]
         }
       ]
-    }
+    },
+    {"type": "should_trigger", "prompt": "gsap or plain css for a simple fade-in on scroll?"},
+    {"type": "should_trigger", "prompt": "does parallax hurt INP on phones?"}
   ]
 }

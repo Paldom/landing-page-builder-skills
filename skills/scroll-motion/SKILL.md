@@ -1,6 +1,6 @@
 ---
 name: scroll-motion
-description: Adds scroll-triggered animation and motion to a landing page with the right tier by purpose - native CSS scroll-driven animation, GSAP/ScrollTrigger, or Motion - protecting INP and honoring prefers-reduced-motion. Use when asked to add scroll animations, reveals, parallax, a pinned/scrubbed sequence, smooth scrolling, or pick an animation library. Not for copy, layout, palette, or SEO.
+description: Adds scroll-triggered animation and motion to a landing page with the right tier by purpose - native CSS scroll-driven animation, GSAP/ScrollTrigger, or Motion - protecting INP and honoring prefers-reduced-motion, and answers questions about it. Use when asked to add scroll animations, scrollytelling, reveals, a parallax effect, a pinned/scrubbed sequence or smooth scrolling, to fix janky motion, or to choose between CSS, GSAP and Motion for an effect, however short the question. Not for copy, layout, palette, or SEO.
 ---
 
 # scroll-motion

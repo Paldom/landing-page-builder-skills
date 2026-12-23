@@ -1,6 +1,6 @@
 ---
 name: landing-page-accessibility
-description: Makes a marketing landing page WCAG 2.2 AA accessible - semantic HTML over ARIA, color contrast, visible focus, touch-target size, labeled forms with linked errors, no overlay widgets, reduced motion. Use when asked to make a page accessible, fix WCAG/a11y issues, run an accessibility audit, or support screen readers and keyboard users. Not for copy, design, page speed/SEO, or A/B testing.
+description: Makes a marketing landing page WCAG 2.2 AA accessible and answers questions about it - semantic HTML over ARIA, color contrast, visible focus, touch-target size, labeled forms with linked errors, alt text, reduced motion. Use when asked to fix or audit accessibility, however small the request (contrast, a missing focus outline, form errors, icon button size, labels, an overlay widget), or to support screen readers and keyboard users. Not for copy, design, page speed/SEO, or A/B testing.
 ---
 
 # landing-page-accessibility

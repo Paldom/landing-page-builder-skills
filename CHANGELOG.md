@@ -7,6 +7,15 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-23
+
+### Changed
+- Three skills now also load for short questions, not only for build requests. Measured live on
+  8 unseen requests each (Claude Sonnet 5.6), missed before and after:
+  `landing-page-accessibility` 7 and 1, `landing-page-structure` 5 and 0, `scroll-motion` 4 and 0.
+  None of them loaded when it should not. A first wording for `scroll-motion` was rejected; that
+  result is kept in its `evals/evidence.jsonl`.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

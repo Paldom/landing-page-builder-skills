@@ -1,6 +1,6 @@
 ---
 name: landing-page-structure
-description: Designs the section skeleton of a marketing landing page - the page as one sequenced argument, hero anatomy, section ordering, form-field count, and CTA/proof placement. Use when the user asks how to structure, lay out, sequence, or wireframe a landing page, which sections to include, or how many form fields. Not for the words/copy, visual styling, animation, or code.
+description: Designs the section skeleton of a marketing landing page - the page as one sequenced argument, hero anatomy, section order, form-field count, CTA and proof placement - and answers questions about it. Use when the user asks how to structure, lay out, sequence or wireframe a landing page, however short the question (which sections, where testimonials go, how many CTAs or form fields, one step or several, a bento grid or not). Not for the words/copy, visual styling, animation, or code.
 ---
 
 # landing-page-structure

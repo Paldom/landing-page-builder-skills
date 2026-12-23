@@ -95,6 +95,8 @@
           ]
         }
       ]
-    }
+    },
+    {"type": "should_trigger", "prompt": "do testimonials belong above or below the pricing on a landing page?"},
+    {"type": "should_trigger", "prompt": "is a 7 field lead form too long?"}
   ]
 }

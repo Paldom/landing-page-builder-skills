@@ -95,6 +95,8 @@
           ]
         }
       ]
-    }
+    },
+    {"type": "should_trigger", "prompt": "is 3.9:1 contrast ok for the body text on my landing page?"},
+    {"type": "should_trigger", "prompt": "do 20px icon buttons pass wcag 2.2?"}
   ]
 }
